@@ -79,7 +79,7 @@ class RoutineExerciseServiceTest {
     }
 
     @Test
-    void save_sinPosition_asignaSiguientePosicion() {
+    void save_siempreAsignaMaxMasUno() {
         stubSaveDependencies();
         when(routineExerciseRepository.findMaxPositionByRoutineId(3L)).thenReturn(4);
 
@@ -89,33 +89,11 @@ class RoutineExerciseServiceTest {
     }
 
     @Test
-    void save_sinPositionYRutinaVacia_asignaUno() {
+    void save_rutinaVacia_asignaUno() {
         stubSaveDependencies();
         when(routineExerciseRepository.findMaxPositionByRoutineId(3L)).thenReturn(null);
 
         assertEquals(1, service.save(request()).getPosition());
-    }
-
-    @Test
-    void save_conPosition_usaElValor() {
-        stubSaveDependencies();
-        RoutineExerciseRequest r = request();
-        r.setPosition(2);
-
-        assertEquals(2, service.save(r).getPosition());
-        verify(routineExerciseRepository, never()).findMaxPositionByRoutineId(any());
-    }
-
-    @Test
-    void save_positionMenorQueUno_lanzaIllegalArgument() {
-        when(routineRepository.findById(3L)).thenReturn(Optional.of(routine()));
-        when(exerciseRepository.findById(2L)).thenReturn(Optional.of(exercise()));
-        when(bodyRegionRepository.findById(1L)).thenReturn(Optional.of(region()));
-        RoutineExerciseRequest r = request();
-        r.setPosition(0);
-
-        assertThrows(IllegalArgumentException.class, () -> service.save(r));
-        verify(routineExerciseRepository, never()).save(any());
     }
 
     @Test
@@ -243,7 +221,7 @@ class RoutineExerciseServiceTest {
     }
 
     @Test
-    void update_mismaRutinaSinPosition_conservaPosicion() {
+    void update_mismaRutina_conservaPosicion() {
         RoutineExercise ex = stubUpdate(3L);
         when(routineExerciseRepository.save(ex)).thenReturn(ex);
 
@@ -252,7 +230,7 @@ class RoutineExerciseServiceTest {
     }
 
     @Test
-    void update_otraRutinaSinPosition_asignaMaxMasUno() {
+    void update_otraRutina_asignaMaxMasUno() {
         RoutineExercise ex = stubUpdate(8L);
         when(routineExerciseRepository.findMaxPositionByRoutineId(8L)).thenReturn(4);
         when(routineExerciseRepository.save(ex)).thenReturn(ex);
@@ -261,44 +239,12 @@ class RoutineExerciseServiceTest {
     }
 
     @Test
-    void update_otraRutinaSinPositionYVacia_asignaUno() {
+    void update_otraRutinaVacia_asignaUno() {
         RoutineExercise ex = stubUpdate(8L);
         when(routineExerciseRepository.findMaxPositionByRoutineId(8L)).thenReturn(null);
         when(routineExerciseRepository.save(ex)).thenReturn(ex);
 
         assertEquals(1, service.update(1L, request()).getPosition());
-    }
-
-    @Test
-    void update_conPositionEnMismaRutina_usaElValor() {
-        RoutineExercise ex = stubUpdate(3L);
-        when(routineExerciseRepository.save(ex)).thenReturn(ex);
-        RoutineExerciseRequest r = request();
-        r.setPosition(2);
-
-        assertEquals(2, service.update(1L, r).getPosition());
-        verify(routineExerciseRepository, never()).findMaxPositionByRoutineId(any());
-    }
-
-    @Test
-    void update_conPositionEnOtraRutina_usaElValor() {
-        RoutineExercise ex = stubUpdate(8L);
-        when(routineExerciseRepository.save(ex)).thenReturn(ex);
-        RoutineExerciseRequest r = request();
-        r.setPosition(2);
-
-        assertEquals(2, service.update(1L, r).getPosition());
-        verify(routineExerciseRepository, never()).findMaxPositionByRoutineId(any());
-    }
-
-    @Test
-    void update_positionCero_lanzaIllegalArgument() {
-        stubUpdate(3L);
-        RoutineExerciseRequest r = request();
-        r.setPosition(0);
-
-        assertThrows(IllegalArgumentException.class, () -> service.update(1L, r));
-        verify(routineExerciseRepository, never()).save(any());
     }
 
     @Test

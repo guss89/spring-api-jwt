@@ -60,20 +60,14 @@ public class RoutineExerciseService {
         routineExercise.setBodyRegion(bodyRegion);
         routineExercise.setExercise(exercise);
         routineExercise.setRoutine(routine);
-        routineExercise.setPosition(resolvePosition(request.getPosition(), routine.getId()));
+        routineExercise.setPosition(nextPosition(routine.getId()));
 
         return RoutineExerciseResponse.from(routineExerciseRepository.save(routineExercise));
     }
 
-    private int resolvePosition(Integer requested, Long routineId) {
-        if (requested == null) {
-            Integer max = routineExerciseRepository.findMaxPositionByRoutineId(routineId);
-            return max == null ? 1 : max + 1;
-        }
-        if (requested < 1) {
-            throw new IllegalArgumentException("Position must be greater than or equal to 1");
-        }
-        return requested;
+    private int nextPosition(Long routineId) {
+        Integer max = routineExerciseRepository.findMaxPositionByRoutineId(routineId);
+        return max == null ? 1 : max + 1;
     }
 
     public List<RoutineExerciseResponse> getAll() {
@@ -117,11 +111,11 @@ public class RoutineExerciseService {
         RoutineExercise routineExercise =  findById(id);
 
         BodyRegion bodyRegion = bodyRegionRepository.findById(routineExerciseRequest.getBodyRegionId())
-                .orElseThrow(()->new ResourceNotFoundException("Body Region exercise not found"));
+                .orElseThrow(()->new ResourceNotFoundException("Body Region not found"));
         Exercise exercise = exerciseRepository.findById(routineExerciseRequest.getExerciseId())
                 .orElseThrow(()->new ResourceNotFoundException("Exercise not found"));
         Routine routine = routineRepository.findById(routineExerciseRequest.getRoutineId())
-                .orElseThrow(()->new ResourceNotFoundException("Routine exercise not found"));
+                .orElseThrow(()->new ResourceNotFoundException("Routine not found"));
 
         Long previousRoutineId = routineExercise.getRoutine().getId();
         routineExercise.setReps(routineExerciseRequest.getReps());
@@ -130,9 +124,8 @@ public class RoutineExerciseService {
         routineExercise.setBodyRegion(bodyRegion);
         routineExercise.setRoutine(routine);
         routineExercise.setExercise(exercise);
-        if (routineExerciseRequest.getPosition() != null
-                || !routine.getId().equals(previousRoutineId)) {
-            routineExercise.setPosition(resolvePosition(routineExerciseRequest.getPosition(), routine.getId()));
+        if (!routine.getId().equals(previousRoutineId)) {
+            routineExercise.setPosition(nextPosition(routine.getId()));
         }
 
         return RoutineExerciseResponse.from(routineExerciseRepository.save(routineExercise));

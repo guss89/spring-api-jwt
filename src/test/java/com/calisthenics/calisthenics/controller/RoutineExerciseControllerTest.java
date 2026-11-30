@@ -98,6 +98,28 @@ class RoutineExerciseControllerTest {
     }
 
 
+    private static final String BODY_WITH_POSITION = """
+            {"reps":10,"restSeconds":60,"sets":3,"bodyRegionId":1,"exerciseId":2,"routineId":3,"position":99}
+            """;
+
+    @Test
+    void post_conPositionEnJson_seIgnoraYDevuelve200() throws Exception {
+        when(service.save(any())).thenReturn(response());
+
+        mockMvc.perform(post(URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_WITH_POSITION))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void put_conPositionEnJson_seIgnoraYDevuelve200() throws Exception {
+        when(service.update(eq(1L), any())).thenReturn(response());
+
+        mockMvc.perform(put(URL + "/1").header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_WITH_POSITION))
+                .andExpect(status().isOk());
+    }
+
     private static final String REORDER_URL = URL + "/routine/3/reorder";
     private static final String REORDER_BODY = "{\"ids\":[2,1]}";
 
