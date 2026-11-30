@@ -1,9 +1,10 @@
 package com.calisthenics.calisthenics.controller;
 
+import com.calisthenics.calisthenics.dto.RoutineExerciseReorderRequest;
 import com.calisthenics.calisthenics.dto.RoutineExerciseRequest;
 import com.calisthenics.calisthenics.dto.RoutineExerciseResponse;
 import com.calisthenics.calisthenics.service.RoutineExerciseService;
-import com.calisthenics.calisthenics.service.RoutineService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,6 +25,12 @@ public class RoutineExerciseController {
     @PutMapping("/{id}")
     public RoutineExerciseResponse update(@PathVariable Long id, @RequestBody RoutineExerciseRequest routineExerciseRequest){
         return service.update(id, routineExerciseRequest);
+    }
+
+    @PutMapping("/routine/{routineId}/reorder")
+    public List<RoutineExerciseResponse> reorder(@PathVariable Long routineId,
+                                                 @Valid @RequestBody RoutineExerciseReorderRequest request){
+        return service.reorder(routineId, request);
     }
 
     @DeleteMapping("/{id}")

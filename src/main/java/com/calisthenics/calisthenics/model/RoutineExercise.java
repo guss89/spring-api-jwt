@@ -22,6 +22,9 @@ public class RoutineExercise {
     @Column(nullable = false)
     private Integer reps;
 
+    @Column(nullable = false)
+    private Integer position;
+
     @Column(name = "rest_seconds")
     private Integer restSeconds;
 

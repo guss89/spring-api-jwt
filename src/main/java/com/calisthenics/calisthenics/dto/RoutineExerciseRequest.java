@@ -8,6 +8,7 @@ public class RoutineExerciseRequest {
     public Long bodyRegionId;
     public Long exerciseId;
     public Long routineId;
+    public Integer position;
 
     public  RoutineExerciseRequest(){}
 
@@ -22,6 +23,10 @@ public class RoutineExerciseRequest {
     public Long getBodyRegionId() { return bodyRegionId; }
 
     public Long getExerciseId() { return exerciseId;}
+
+    public Integer getPosition() { return position; }
+
+    public void setPosition(Integer position) { this.position = position; }
 
     public void setReps(int reps) { this.reps = reps;}
 

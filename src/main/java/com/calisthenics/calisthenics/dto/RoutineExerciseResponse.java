@@ -11,6 +11,7 @@ public class RoutineExerciseResponse {
     public Long bodyRegionId;
     public Long exerciseId;
     public Long routineId;
+    public Integer position;
 
     public RoutineExerciseResponse(
             Long id,
@@ -19,7 +20,8 @@ public class RoutineExerciseResponse {
             int sets,
             Long bodyRegionId,
             Long exerciseId,
-            Long routineId) {
+            Long routineId,
+            Integer position) {
         this.id = id;
         this.reps = reps;
         this.restSeconds = restSeconds;
@@ -27,6 +29,7 @@ public class RoutineExerciseResponse {
         this.bodyRegionId = bodyRegionId;
         this.exerciseId = exerciseId;
         this.routineId = routineId;
+        this.position = position;
     }
 
     public static RoutineExerciseResponse from(RoutineExercise re) {
@@ -37,7 +40,8 @@ public class RoutineExerciseResponse {
                 re.getSets(),
                 re.getBodyRegion().getId(),
                 re.getExercise().getId(),
-                re.getRoutine().getId()
+                re.getRoutine().getId(),
+                re.getPosition()
         );
     }
 
@@ -56,6 +60,10 @@ public class RoutineExerciseResponse {
     public Long getBodyRegionId() { return bodyRegionId; }
 
     public Long getExerciseId() { return exerciseId;}
+
+    public Integer getPosition() { return position; }
+
+    public void setPosition(Integer position) { this.position = position; }
 
     public void setId(Long id) { this.id = id; }
 

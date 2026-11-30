@@ -3,6 +3,8 @@ package com.calisthenics.calisthenics.controller;
 import com.calisthenics.calisthenics.config.CorsConfig;
 import com.calisthenics.calisthenics.config.SecurityConfig;
 import com.calisthenics.calisthenics.dto.RoutineExerciseResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.*;
 import com.calisthenics.calisthenics.repository.UserRepository;
@@ -44,6 +46,10 @@ class RoutineExerciseControllerTest {
 
     private String auth() {
         return "Bearer " + jwtService.generateToken(1L, "ADMIN");
+    }
+
+    private String tokenFor(String role) {
+        return "Bearer " + jwtService.generateToken(1L, role);
     }
 
     private RoutineExerciseResponse response() {
@@ -91,6 +97,78 @@ class RoutineExerciseControllerTest {
                 .andExpect(jsonPath("$.id").value(1));
     }
 
+
+    private static final String REORDER_URL = URL + "/routine/3/reorder";
+    private static final String REORDER_BODY = "{\"ids\":[2,1]}";
+
+    private RoutineExerciseResponse responseWith(Long id, int position) {
+        RoutineExerciseResponse r = response();
+        r.setId(id);
+        r.setPosition(position);
+        return r;
+    }
+
+    @Test
+    void reorder_comoAdmin_devuelve200ConListaEnNuevoOrden() throws Exception {
+        when(service.reorder(eq(3L), any()))
+                .thenReturn(List.of(responseWith(2L, 1), responseWith(1L, 2)));
+
+        mockMvc.perform(put(REORDER_URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(REORDER_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(2))
+                .andExpect(jsonPath("$[0].position").value(1))
+                .andExpect(jsonPath("$[1].id").value(1))
+                .andExpect(jsonPath("$[1].position").value(2));
+    }
+
+    @Test
+    void reorder_comoCoach_devuelve403() throws Exception {
+        mockMvc.perform(put(REORDER_URL).header("Authorization", tokenFor("COACH"))
+                        .contentType(MediaType.APPLICATION_JSON).content(REORDER_BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reorder_comoClient_devuelve403() throws Exception {
+        mockMvc.perform(put(REORDER_URL).header("Authorization", tokenFor("CLIENT"))
+                        .contentType(MediaType.APPLICATION_JSON).content(REORDER_BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reorder_listaVacia_devuelve400() throws Exception {
+        mockMvc.perform(put(REORDER_URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"ids\":[]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void reorder_sinIds_devuelve400() throws Exception {
+        mockMvc.perform(put(REORDER_URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void reorder_rutinaInexistente_devuelve404() throws Exception {
+        when(service.reorder(eq(3L), any())).thenThrow(new ResourceNotFoundException("Routine not found"));
+
+        mockMvc.perform(put(REORDER_URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(REORDER_BODY))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void reorder_idsInvalidos_devuelve400() throws Exception {
+        when(service.reorder(eq(3L), any())).thenThrow(
+                new BusinessRuleException(ErrorCodes.INVALID_PARAMETER, "ids invalid"));
+
+        mockMvc.perform(put(REORDER_URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(REORDER_BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
+    }
 
     @Test
     void put_inexistente_devuelve404() throws Exception {
