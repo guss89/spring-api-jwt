@@ -20,7 +20,9 @@ public class ClientRoutineController {
     }
 
     @PostMapping
-    public ClientRoutineResponse create(@Valid @RequestBody ClientRoutineRequest clientRoutineRequest) { return this.service.save(clientRoutineRequest); }
+    public ClientRoutineResponse create(@Valid @RequestBody ClientRoutineRequest clientRoutineRequest, Authentication authentication) {
+        return this.service.save(clientRoutineRequest, CurrentUser.from(authentication));
+    }
 
     @GetMapping("/{id}")
     public ClientRoutineResponse getById(@PathVariable Long id, Authentication authentication){
@@ -28,13 +30,13 @@ public class ClientRoutineController {
     }
 
     @PutMapping("/{id}")
-    public ClientRoutineResponse update(@PathVariable Long id, @Valid @RequestBody ClientRoutineRequest clientRoutineRequest){
-        return this.service.update(id, clientRoutineRequest);
+    public ClientRoutineResponse update(@PathVariable Long id, @Valid @RequestBody ClientRoutineRequest clientRoutineRequest, Authentication authentication){
+        return this.service.update(id, clientRoutineRequest, CurrentUser.from(authentication));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id){
-        this.service.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication){
+        this.service.delete(id, CurrentUser.from(authentication));
         return ResponseEntity.noContent().build();
     }
 

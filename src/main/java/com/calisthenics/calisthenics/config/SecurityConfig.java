@@ -69,14 +69,19 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                         auth.requestMatchers("/auth/**", "/error").permitAll();
                         auth.requestMatchers("/api/v1/users/**").hasRole("ADMIN");
-                        // Escritura: ADMIN en pagos y membresías; COACH en asignaciones de rutinas;
-                        // ADMIN en catálogos y evaluaciones; perfiles de cliente: PUT para cualquier
+                        // Escritura: ADMIN en pagos y membresías; en asignaciones de rutinas POST para
+                        // COACH o ADMIN, PUT y DELETE solo COACH (el servicio exige relación
+                        // coach_client para COACH); ADMIN en catálogos y evaluaciones; perfiles de cliente: PUT para cualquier
                         // rol autenticado (el servicio exige que el perfil sea propio salvo ADMIN),
                         // POST y DELETE solo ADMIN
                         auth.requestMatchers(HttpMethod.PUT, CLIENTS_PATH).hasAnyRole("ADMIN", "CLIENT", "COACH");
                         for (HttpMethod method : WRITE_METHODS) {
                             auth.requestMatchers(method, BILLING_PATHS).hasRole("ADMIN");
-                            auth.requestMatchers(method, CLIENT_ROUTINE_PATH).hasRole("COACH");
+                            if (method == HttpMethod.POST) {
+                                auth.requestMatchers(method, CLIENT_ROUTINE_PATH).hasAnyRole("COACH", "ADMIN");
+                            } else {
+                                auth.requestMatchers(method, CLIENT_ROUTINE_PATH).hasRole("COACH");
+                            }
                             auth.requestMatchers(method, CLIENTS_PATH).hasRole("ADMIN");
                             auth.requestMatchers(method, COACH_CLIENTS_PATH).hasRole("ADMIN");
                             auth.requestMatchers(method, CATALOG_PATHS).hasRole("ADMIN");

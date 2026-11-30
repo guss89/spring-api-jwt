@@ -107,12 +107,32 @@ class ClientRoutineControllerTest {
 
     @Test
     void post_conCoach_devuelve200() throws Exception {
-        when(service.save(any())).thenReturn(response());
+        when(service.save(any(), any())).thenReturn(response());
 
         mockMvc.perform(post(URL).header("Authorization", coach())
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1));
+        verify(service).save(any(), eq(new CurrentUser(8L, false, true)));
+    }
+
+    @Test
+    void post_conAdmin_devuelve200YPasaElCaller() throws Exception {
+        when(service.save(any(), any())).thenReturn(response());
+
+        mockMvc.perform(post(URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isOk());
+        verify(service).save(any(), eq(new CurrentUser(1L, true)));
+    }
+
+    @Test
+    void post_coachSinRelacion_devuelve403() throws Exception {
+        when(service.save(any(), any())).thenThrow(new AccessDeniedException("Access denied"));
+
+        mockMvc.perform(post(URL).header("Authorization", coach())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -129,7 +149,7 @@ class ClientRoutineControllerTest {
 
     @Test
     void put_conCoach_devuelve200() throws Exception {
-        when(service.update(eq(1L), any())).thenReturn(response());
+        when(service.update(eq(1L), any(), any())).thenReturn(response());
 
         mockMvc.perform(put(URL + "/1").header("Authorization", coach())
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
@@ -139,7 +159,7 @@ class ClientRoutineControllerTest {
 
     @Test
     void put_inexistente_devuelve404() throws Exception {
-        when(service.update(eq(99L), any())).thenThrow(new ResourceNotFoundException("Client Routine not found"));
+        when(service.update(eq(99L), any(), any())).thenThrow(new ResourceNotFoundException("Client Routine not found"));
 
         mockMvc.perform(put(URL + "/99").header("Authorization", coach())
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
@@ -150,12 +170,29 @@ class ClientRoutineControllerTest {
     void delete_conCoach_devuelve204() throws Exception {
         mockMvc.perform(delete(URL + "/1").header("Authorization", coach()))
                 .andExpect(status().isNoContent());
-        verify(service).delete(1L);
+        verify(service).delete(eq(1L), eq(new CurrentUser(8L, false, true)));
+    }
+
+    @Test
+    void put_coachSinRelacion_devuelve403() throws Exception {
+        when(service.update(eq(1L), any(), any())).thenThrow(new AccessDeniedException("Access denied"));
+
+        mockMvc.perform(put(URL + "/1").header("Authorization", coach())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void delete_coachSinRelacion_devuelve403() throws Exception {
+        doThrow(new AccessDeniedException("Access denied")).when(service).delete(eq(1L), any());
+
+        mockMvc.perform(delete(URL + "/1").header("Authorization", coach()))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void delete_inexistente_devuelve404() throws Exception {
-        doThrow(new ResourceNotFoundException("Client Routine not found")).when(service).delete(99L);
+        doThrow(new ResourceNotFoundException("Client Routine not found")).when(service).delete(eq(99L), any());
 
         mockMvc.perform(delete(URL + "/99").header("Authorization", coach()))
                 .andExpect(status().isNotFound());
@@ -198,10 +235,7 @@ class ClientRoutineControllerTest {
     }
 
     @Test
-    void escrituras_conAdmin_devuelve403() throws Exception {
-        mockMvc.perform(post(URL).header("Authorization", auth())
-                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isForbidden());
+    void putYDelete_conAdmin_devuelve403() throws Exception {
         mockMvc.perform(put(URL + "/1").header("Authorization", auth())
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isForbidden());

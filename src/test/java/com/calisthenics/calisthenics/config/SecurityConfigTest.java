@@ -169,12 +169,22 @@ class SecurityConfigTest {
     }
 
     @Test
-    void asignacionRutinas_escrituraConAdminOClient_403() throws Exception {
-        for (String role : new String[]{"ADMIN", "CLIENT"}) {
-            for (HttpMethod m : WRITES) {
-                mockMvc.perform(write(m, CLIENT_ROUTINE, role)).andExpect(status().isForbidden());
-            }
+    void asignacionRutinas_escrituraConClient_403() throws Exception {
+        for (HttpMethod m : WRITES) {
+            mockMvc.perform(write(m, CLIENT_ROUTINE, "CLIENT")).andExpect(status().isForbidden());
         }
+    }
+
+    @Test
+    void asignacionRutinas_postConAdmin_pasaLaSeguridad() throws Exception {
+        int status = mockMvc.perform(write(HttpMethod.POST, CLIENT_ROUTINE, "ADMIN")).andReturn().getResponse().getStatus();
+        assertThat(status).isNotIn(401, 403);
+    }
+
+    @Test
+    void asignacionRutinas_putYDeleteConAdmin_403() throws Exception {
+        mockMvc.perform(write(HttpMethod.PUT, CLIENT_ROUTINE, "ADMIN")).andExpect(status().isForbidden());
+        mockMvc.perform(write(HttpMethod.DELETE, CLIENT_ROUTINE, "ADMIN")).andExpect(status().isForbidden());
     }
 
     @Test

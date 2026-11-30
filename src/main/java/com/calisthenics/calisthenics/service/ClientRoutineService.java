@@ -8,10 +8,12 @@ import com.calisthenics.calisthenics.model.Routine;
 import com.calisthenics.calisthenics.model.User;
 import com.calisthenics.calisthenics.model.catalogs.Role;
 import com.calisthenics.calisthenics.repository.ClientRepository;
+import com.calisthenics.calisthenics.repository.CoachClientRepository;
 import com.calisthenics.calisthenics.repository.ClientRoutineRepository;
 import com.calisthenics.calisthenics.repository.RoutineRepository;
 import com.calisthenics.calisthenics.repository.UserRepository;
 import com.calisthenics.calisthenics.security.CurrentUser;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,20 +24,24 @@ public class ClientRoutineService {
     private final RoutineRepository routineRepository;
     private final ClientRoutineRepository clientRoutineRepository;
     private final ClientRepository clientRepository;
+    private final CoachClientRepository coachClientRepository;
 
     public ClientRoutineService(
             UserRepository userRepository,
             RoutineRepository routineRepository,
             ClientRoutineRepository clientRoutineRepository,
-            ClientRepository clientRepository
+            ClientRepository clientRepository,
+            CoachClientRepository coachClientRepository
     ){
+        this.coachClientRepository = coachClientRepository;
         this.clientRepository = clientRepository;
         this.routineRepository = routineRepository;
         this.userRepository = userRepository;
         this.clientRoutineRepository = clientRoutineRepository;
     }
 
-    public ClientRoutineResponse save(ClientRoutineRequest request){
+    public ClientRoutineResponse save(ClientRoutineRequest request, CurrentUser caller){
+        requireAssignedClient(caller, request.getUserId());
         User user = findClientUser(request.getUserId());
 
         Routine routine = routineRepository.findById(request.getRoutineId())
@@ -72,8 +78,10 @@ public class ClientRoutineService {
                 .orElseThrow(()->new ResourceNotFoundException("Client Routine not found"));
     }
 
-    public ClientRoutineResponse update(Long id, ClientRoutineRequest request){
+    public ClientRoutineResponse update(Long id, ClientRoutineRequest request, CurrentUser caller){
         ClientRoutine clientRoutine =  findById(id);
+        requireAssignedClient(caller, clientRoutine.getUser().getId());
+        requireAssignedClient(caller, request.getUserId());
         User user = findClientUser(request.getUserId());
         if (!user.getId().equals(clientRoutine.getUser().getId())) {
             throw new IllegalArgumentException("No se puede cambiar el cliente de una asignación existente");
@@ -102,8 +110,15 @@ public class ClientRoutineService {
         return user;
     }
 
-    public void delete(Long id){
+    private void requireAssignedClient(CurrentUser caller, Long clientId) {
+        if (!caller.admin() && !coachClientRepository.existsByCoachIdAndClientId(caller.id(), clientId)) {
+            throw new AccessDeniedException("Access denied");
+        }
+    }
+
+    public void delete(Long id, CurrentUser caller){
         ClientRoutine existing = findById(id);
+        requireAssignedClient(caller, existing.getUser().getId());
         clientRoutineRepository.delete(existing);
     }
 }
