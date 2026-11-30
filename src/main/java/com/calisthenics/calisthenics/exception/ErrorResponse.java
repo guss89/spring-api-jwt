@@ -12,6 +12,7 @@ public class ErrorResponse {
     private int status;
     private LocalDateTime timestamp;
     private Map<String, String> errors;
+    private String code;
 
     public ErrorResponse(String message, int status, LocalDateTime timestamp) {
         this.message = message;
@@ -22,6 +23,17 @@ public class ErrorResponse {
     public ErrorResponse(String message, int status, LocalDateTime timestamp, Map<String, String> errors) {
         this(message, status, timestamp);
         this.errors = errors;
+    }
+
+    public ErrorResponse(String message, int status, LocalDateTime timestamp, String code) {
+        this(message, status, timestamp);
+        this.code = code;
+    }
+
+    public ErrorResponse(String message, int status, LocalDateTime timestamp,
+                         Map<String, String> errors, String code) {
+        this(message, status, timestamp, errors);
+        this.code = code;
     }
 
     public String getMessage() {
@@ -38,5 +50,9 @@ public class ErrorResponse {
 
     public Map<String, String> getErrors() {
         return errors;
+    }
+
+    public String getCode() {
+        return code;
     }
 }

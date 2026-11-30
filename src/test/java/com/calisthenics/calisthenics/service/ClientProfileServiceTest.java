@@ -2,12 +2,15 @@ package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.ClientProfileRequest;
 import com.calisthenics.calisthenics.dto.ClientProfileResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
 import com.calisthenics.calisthenics.exception.ConflictException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.ClientProfile;
 import com.calisthenics.calisthenics.model.User;
 import com.calisthenics.calisthenics.model.catalogs.Role;
 import com.calisthenics.calisthenics.repository.ClientRepository;
+import com.calisthenics.calisthenics.repository.CoachClientRepository;
 import com.calisthenics.calisthenics.repository.UserRepository;
 import com.calisthenics.calisthenics.security.CurrentUser;
 import org.springframework.security.access.AccessDeniedException;
@@ -30,6 +33,7 @@ class ClientProfileServiceTest {
 
     @Mock private ClientRepository repository;
     @Mock private UserRepository userRepository;
+    @Mock private CoachClientRepository coachClientRepository;
     @InjectMocks private ClientProfileService service;
 
     private ClientProfileRequest request(Long userId) {
@@ -70,7 +74,8 @@ class ClientProfileServiceTest {
     void save_usuarioSinRolClient_lanzaIllegalArgument() {
         when(userRepository.findById(5L)).thenReturn(Optional.of(user(5L, Role.COACH)));
 
-        assertThrows(IllegalArgumentException.class, () -> service.save(request(5L)));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class, () -> service.save(request(5L)));
+        assertEquals(ErrorCodes.ROLE_NOT_CLIENT, ex.getCode());
         verify(repository, never()).save(any());
     }
 
@@ -101,6 +106,46 @@ class ClientProfileServiceTest {
         assertEquals(1, result.size());
         assertEquals(5L, result.get(0).getUserId());
         verify(repository, never()).findAll();
+    }
+
+    @Test
+    void getAll_coach_devuelveSusClientesAsignados() {
+        ClientProfile p1 = ClientProfile.builder().id(9L).user(user(5L, Role.CLIENT)).build();
+        ClientProfile p2 = ClientProfile.builder().id(10L).user(user(6L, Role.CLIENT)).build();
+        when(repository.findByAssignedCoachId(2L)).thenReturn(java.util.List.of(p1, p2));
+
+        var result = service.getAll(new CurrentUser(2L, false, true));
+
+        assertEquals(2, result.size());
+        assertEquals(5L, result.get(0).getUserId());
+        assertEquals(6L, result.get(1).getUserId());
+        verify(repository, never()).findAll();
+        verify(repository, never()).findByUserId(any());
+    }
+
+    @Test
+    void getAll_coachSinAsignados_devuelveVacio() {
+        when(repository.findByAssignedCoachId(2L)).thenReturn(java.util.List.of());
+
+        assertTrue(service.getAll(new CurrentUser(2L, false, true)).isEmpty());
+    }
+
+    @Test
+    void getById_coachConRelacion_devuelveResponse() {
+        ClientProfile p = ClientProfile.builder().id(9L).user(user(5L, Role.CLIENT)).build();
+        when(repository.findById(9L)).thenReturn(Optional.of(p));
+        when(coachClientRepository.existsByCoachIdAndClientId(2L, 5L)).thenReturn(true);
+
+        assertEquals(9L, service.getById(9L, new CurrentUser(2L, false, true)).getId());
+    }
+
+    @Test
+    void getById_coachSinRelacion_lanzaAccessDenied() {
+        ClientProfile p = ClientProfile.builder().id(9L).user(user(5L, Role.CLIENT)).build();
+        when(repository.findById(9L)).thenReturn(Optional.of(p));
+        when(coachClientRepository.existsByCoachIdAndClientId(2L, 5L)).thenReturn(false);
+
+        assertThrows(AccessDeniedException.class, () -> service.getById(9L, new CurrentUser(2L, false, true)));
     }
 
     @Test
@@ -139,6 +184,17 @@ class ClientProfileServiceTest {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> service.getById(99L, new CurrentUser(5L, false)));
+    }
+
+    @Test
+    void getById_coachConPerfilInexistente_lanzaResourceNotFoundSinConsultarRelacion() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> service.getById(99L, new CurrentUser(2L, false, true)));
+
+        assertEquals(ErrorCodes.NOT_FOUND, ex.getCode());
+        verifyNoInteractions(coachClientRepository);
     }
 
     private static final CurrentUser ADMIN = new CurrentUser(1L, true);
@@ -182,7 +238,9 @@ class ClientProfileServiceTest {
         ClientProfile existing = ClientProfile.builder().id(9L).user(user(5L, Role.CLIENT)).build();
         when(repository.findById(9L)).thenReturn(Optional.of(existing));
 
-        assertThrows(IllegalArgumentException.class, () -> service.update(9L, request(6L), OWNER));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> service.update(9L, request(6L), OWNER));
+        assertEquals(ErrorCodes.BUSINESS_RULE, ex.getCode());
         verify(repository, never()).save(any());
     }
 
@@ -191,7 +249,9 @@ class ClientProfileServiceTest {
         ClientProfile existing = ClientProfile.builder().id(9L).user(user(5L, Role.CLIENT)).build();
         when(repository.findById(9L)).thenReturn(Optional.of(existing));
 
-        assertThrows(IllegalArgumentException.class, () -> service.update(9L, request(6L), ADMIN));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> service.update(9L, request(6L), ADMIN));
+        assertEquals(ErrorCodes.BUSINESS_RULE, ex.getCode());
         verify(repository, never()).save(any());
     }
 

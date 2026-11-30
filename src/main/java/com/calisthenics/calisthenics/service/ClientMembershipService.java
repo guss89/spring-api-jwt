@@ -2,6 +2,8 @@ package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.ClientMembershipRequest;
 import com.calisthenics.calisthenics.dto.ClientMembershipResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ConflictException;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.ClientMembership;
@@ -46,7 +48,7 @@ public class ClientMembershipService {
 
         if (status == MembershipStatus.ACTIVE
                 && clientMembershipRepository.existsByUserIdAndStatus(user.getId(), MembershipStatus.ACTIVE)) {
-            throw new IllegalArgumentException("User already has an active membership");
+            throw new BusinessRuleException(ErrorCodes.MEMBERSHIP_ALREADY_ACTIVE, "User already has an active membership");
         }
 
         ClientMembership membership = new ClientMembership();
@@ -90,13 +92,13 @@ public class ClientMembershipService {
 
         if (!user.getId().equals(membership.getUser().getId())
                 && clientPaymentRepository.existsByClientMembershipId(id)) {
-            throw new ConflictException("Membership has associated payments and cannot be reassigned to another user");
+            throw new ConflictException(ErrorCodes.MEMBERSHIP_HAS_PAYMENTS, "Membership has associated payments and cannot be reassigned to another user");
         }
 
         if (status == MembershipStatus.ACTIVE
                 && clientMembershipRepository.existsByUserIdAndStatusAndIdNot(
                         user.getId(), MembershipStatus.ACTIVE, id)) {
-            throw new IllegalArgumentException("User already has an active membership");
+            throw new BusinessRuleException(ErrorCodes.MEMBERSHIP_ALREADY_ACTIVE, "User already has an active membership");
         }
 
         membership.setUser(user);
@@ -112,7 +114,7 @@ public class ClientMembershipService {
         ClientMembership membership = findById(id);
         caller.requireAccessTo(membership.getUser().getId());
         if (clientPaymentRepository.existsByClientMembershipId(id)) {
-            throw new ConflictException("Membership has associated payments");
+            throw new ConflictException(ErrorCodes.MEMBERSHIP_HAS_PAYMENTS, "Membership has associated payments");
         }
         clientMembershipRepository.delete(membership);
     }
@@ -131,7 +133,7 @@ public class ClientMembershipService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         if (user.getRole() != Role.CLIENT) {
-            throw new IllegalArgumentException("User must have role CLIENT");
+            throw new BusinessRuleException(ErrorCodes.ROLE_NOT_CLIENT, "User must have role CLIENT");
         }
         return user;
     }

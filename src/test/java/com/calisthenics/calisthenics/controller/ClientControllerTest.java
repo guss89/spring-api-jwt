@@ -104,6 +104,16 @@ class ClientControllerTest {
     }
 
     @Test
+    void getById_coachSinRelacion_devuelve403ConCodigoForbidden() throws Exception {
+        when(service.getById(eq(9L), any())).thenThrow(new AccessDeniedException("Access denied"));
+
+        mockMvc.perform(get("/api/v1/clients/9")
+                        .header("Authorization", "Bearer " + jwtService.generateToken(2L, "COACH")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
     void getById_inexistente_devuelve404() throws Exception {
         when(service.getById(eq(99L), any())).thenThrow(new ResourceNotFoundException("Client profile not found"));
 
@@ -136,17 +146,24 @@ class ClientControllerTest {
     }
 
     @Test
-    void put_conClientYCoach_pasaElCallerAlServicio() throws Exception {
+    void put_conClient_pasaElCallerAlServicio() throws Exception {
         when(service.update(any(), any(), any())).thenReturn(response());
 
-        for (String role : new String[]{"CLIENT", "COACH"}) {
-            mockMvc.perform(put("/api/v1/clients/9")
-                            .header("Authorization", "Bearer " + jwtService.generateToken(5L, role))
-                            .contentType(MediaType.APPLICATION_JSON).content(BODY))
-                    .andExpect(status().isOk());
-        }
+        mockMvc.perform(put("/api/v1/clients/9")
+                        .header("Authorization", "Bearer " + jwtService.generateToken(5L, "CLIENT"))
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isOk());
         verify(service).update(eq(9L), any(), eq(new CurrentUser(5L, false, false, true)));
-        verify(service).update(eq(9L), any(), eq(new CurrentUser(5L, false, true)));
+    }
+
+    @Test
+    void put_conCoach_devuelve403() throws Exception {
+        mockMvc.perform(put("/api/v1/clients/9")
+                        .header("Authorization", "Bearer " + jwtService.generateToken(5L, "COACH"))
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        verifyNoInteractions(service);
     }
 
     @Test

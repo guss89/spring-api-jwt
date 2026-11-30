@@ -2,6 +2,8 @@ package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.ClientRoutineRequest;
 import com.calisthenics.calisthenics.dto.ClientRoutineResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.ClientRoutine;
 import com.calisthenics.calisthenics.model.Routine;
@@ -84,7 +86,7 @@ public class ClientRoutineService {
         requireAssignedClient(caller, request.getUserId());
         User user = findClientUser(request.getUserId());
         if (!user.getId().equals(clientRoutine.getUser().getId())) {
-            throw new IllegalArgumentException("No se puede cambiar el cliente de una asignación existente");
+            throw new BusinessRuleException(ErrorCodes.BUSINESS_RULE, "No se puede cambiar el cliente de una asignación existente");
         }
         Routine routine = routineRepository.findById(request.getRoutineId())
                 .orElseThrow(()->new ResourceNotFoundException("Routine not found"));
@@ -102,10 +104,10 @@ public class ClientRoutineService {
         User user = userRepository.findById(userId)
                 .orElseThrow(()->new ResourceNotFoundException("User not found"));
         if (user.getRole() != Role.CLIENT) {
-            throw new IllegalArgumentException("La asignación solo puede hacerse a un usuario con rol CLIENT");
+            throw new BusinessRuleException(ErrorCodes.ROUTINE_TARGET_NOT_CLIENT, "La asignación solo puede hacerse a un usuario con rol CLIENT");
         }
         if (!clientRepository.existsByUserId(userId)) {
-            throw new ResourceNotFoundException("El cliente no tiene perfil registrado");
+            throw new ResourceNotFoundException(ErrorCodes.CLIENT_PROFILE_MISSING, "El cliente no tiene perfil registrado");
         }
         return user;
     }

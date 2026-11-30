@@ -104,6 +104,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.register(request))
                 .isInstanceOf(com.calisthenics.calisthenics.exception.ConflictException.class)
+                .hasFieldOrPropertyWithValue("code", com.calisthenics.calisthenics.exception.ErrorCodes.USERNAME_ALREADY_TAKEN)
                 .hasMessage("Username already exists");
         verify(userRepository, never()).findByEmail(any());
         verify(userRepository, never()).save(any(User.class));
@@ -117,6 +118,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.register(request))
                 .isInstanceOf(com.calisthenics.calisthenics.exception.ConflictException.class)
+                .hasFieldOrPropertyWithValue("code", com.calisthenics.calisthenics.exception.ErrorCodes.EMAIL_ALREADY_REGISTERED)
                 .hasMessage("Email already registered");
         verify(userRepository, never()).save(any(User.class));
     }

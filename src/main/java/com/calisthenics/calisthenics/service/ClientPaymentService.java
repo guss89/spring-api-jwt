@@ -2,6 +2,8 @@ package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.ClientPaymentRequest;
 import com.calisthenics.calisthenics.dto.ClientPaymentResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.ClientMembership;
 import com.calisthenics.calisthenics.model.ClientPayment;
@@ -16,6 +18,8 @@ import java.util.List;
 
 @Service
 public class ClientPaymentService {
+    private static final String DEFAULT_CURRENCY = "MXN";
+
     private final UserRepository userRepository;
     private final ClientPaymentRepository clientPaymentRepository;
     private final ClientMembershipRepository clientMembershipRepository;
@@ -37,9 +41,12 @@ public class ClientPaymentService {
         ClientMembership clientMembership = clientMembershipRepository.findById(request.getClientMembershipId())
                 .orElseThrow(()->new ResourceNotFoundException("Membership not found"));
         validateMembershipOwner(clientMembership, user);
+        String currency = request.getCurrency() != null ? request.getCurrency() : DEFAULT_CURRENCY;
+        validateCurrency(clientMembership, currency);
 
         ClientPayment clientPayment =  new ClientPayment();
         clientPayment.setAmount(request.getAmount());
+        clientPayment.setCurrency(currency);
         clientPayment.setPaymentMethod(request.getPaymentMethod());
         clientPayment.setPaymentDate(request.getPaymentDate());
         clientPayment.setStatus(request.getStatus());
@@ -89,8 +96,11 @@ public class ClientPaymentService {
         ClientMembership clientMembership = clientMembershipRepository.findById(request.getClientMembershipId())
                 .orElseThrow(()->new ResourceNotFoundException("Membership not found"));
         validateMembershipOwner(clientMembership, user);
+        String currency = request.getCurrency() != null ? request.getCurrency() : DEFAULT_CURRENCY;
+        validateCurrency(clientMembership, currency);
 
         clientPayment.setAmount(request.getAmount());
+        clientPayment.setCurrency(currency);
         clientPayment.setPaymentMethod(request.getPaymentMethod());
         clientPayment.setPaymentDate(request.getPaymentDate());
         if (request.getStatus() != null) {
@@ -116,7 +126,13 @@ public class ClientPaymentService {
 
     private void validateMembershipOwner(ClientMembership clientMembership, User user){
         if (clientMembership.getUser() == null || !user.getId().equals(clientMembership.getUser().getId())) {
-            throw new IllegalArgumentException("Membership does not belong to the user");
+            throw new BusinessRuleException(ErrorCodes.PAYMENT_MEMBERSHIP_MISMATCH, "Membership does not belong to the user");
+        }
+    }
+
+    private void validateCurrency(ClientMembership clientMembership, String currency){
+        if (!currency.equals(clientMembership.getMembershipPlan().getCurrency())) {
+            throw new BusinessRuleException(ErrorCodes.CURRENCY_MISMATCH, "La moneda del pago debe coincidir con la del plan de la membresía");
         }
     }
 
@@ -131,7 +147,8 @@ public class ClientPaymentService {
                 clientPayment.getNotes(),
                 clientPayment.getCreatedAt(),
                 clientPayment.getUser().getId(),
-                clientPayment.getClientMembership() != null ? clientPayment.getClientMembership().getId() : null
+                clientPayment.getClientMembership() != null ? clientPayment.getClientMembership().getId() : null,
+                clientPayment.getCurrency()
         );
     }
 

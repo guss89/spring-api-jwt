@@ -71,10 +71,10 @@ public class SecurityConfig {
                         auth.requestMatchers("/api/v1/users/**").hasRole("ADMIN");
                         // Escritura: ADMIN en pagos y membresías; en asignaciones de rutinas POST para
                         // COACH o ADMIN, PUT y DELETE solo COACH (el servicio exige relación
-                        // coach_client para COACH); ADMIN en catálogos y evaluaciones; perfiles de cliente: PUT para cualquier
-                        // rol autenticado (el servicio exige que el perfil sea propio salvo ADMIN),
-                        // POST y DELETE solo ADMIN
-                        auth.requestMatchers(HttpMethod.PUT, CLIENTS_PATH).hasAnyRole("ADMIN", "CLIENT", "COACH");
+                        // coach_client para COACH); ADMIN en catálogos y evaluaciones; perfiles de cliente: PUT solo ADMIN
+                        // y CLIENT (el servicio exige perfil propio salvo ADMIN; COACH solo lee los de
+                        // sus clientes asignados), POST y DELETE solo ADMIN
+                        auth.requestMatchers(HttpMethod.PUT, CLIENTS_PATH).hasAnyRole("ADMIN", "CLIENT");
                         for (HttpMethod method : WRITE_METHODS) {
                             auth.requestMatchers(method, BILLING_PATHS).hasRole("ADMIN");
                             if (method == HttpMethod.POST) {

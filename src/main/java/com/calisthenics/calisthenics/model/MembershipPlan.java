@@ -28,6 +28,10 @@ public class MembershipPlan {
     @Column(name = "duration_days", nullable = false)
     private Integer durationDays;
 
+    @Column(nullable = false, length = 3)
+    @Builder.Default
+    private String currency = "MXN";
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

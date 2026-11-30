@@ -2,7 +2,9 @@ package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.ClientMembershipRequest;
 import com.calisthenics.calisthenics.dto.ClientMembershipResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
 import com.calisthenics.calisthenics.exception.ConflictException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.ClientMembership;
 import com.calisthenics.calisthenics.model.MembershipPlan;
@@ -133,7 +135,9 @@ class ClientMembershipServiceTest {
     void save_usuarioNoCliente_lanza400() {
         user.setRole(Role.COACH);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        assertThatThrownBy(() -> service.save(request(null), ADMIN)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.save(request(null), ADMIN))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.ROLE_NOT_CLIENT);
         verify(clientMembershipRepository, never()).save(any());
     }
 
@@ -142,7 +146,9 @@ class ClientMembershipServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(membershipPlanRepository.findById(2L)).thenReturn(Optional.of(plan));
         when(clientMembershipRepository.existsByUserIdAndStatus(1L, MembershipStatus.ACTIVE)).thenReturn(true);
-        assertThatThrownBy(() -> service.save(request(null), ADMIN)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.save(request(null), ADMIN))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.MEMBERSHIP_ALREADY_ACTIVE);
         verify(clientMembershipRepository, never()).save(any());
     }
 
@@ -218,7 +224,8 @@ class ClientMembershipServiceTest {
                 .thenReturn(true);
 
         assertThatThrownBy(() -> service.update(10L, request(MembershipStatus.ACTIVE), ADMIN))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(BusinessRuleException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.MEMBERSHIP_ALREADY_ACTIVE);
         verify(clientMembershipRepository, never()).save(any());
     }
 
@@ -246,7 +253,9 @@ class ClientMembershipServiceTest {
         user.setRole(Role.ADMIN);
         when(clientMembershipRepository.findById(10L)).thenReturn(Optional.of(existing(MembershipStatus.ACTIVE)));
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        assertThatThrownBy(() -> service.update(10L, request(null), ADMIN)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.update(10L, request(null), ADMIN))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.ROLE_NOT_CLIENT);
         verify(clientMembershipRepository, never()).save(any());
     }
 
@@ -269,7 +278,9 @@ class ClientMembershipServiceTest {
         when(membershipPlanRepository.findById(2L)).thenReturn(Optional.of(plan));
         when(clientPaymentRepository.existsByClientMembershipId(10L)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.update(10L, req, ADMIN)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> service.update(10L, req, ADMIN))
+                .isInstanceOf(ConflictException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.MEMBERSHIP_HAS_PAYMENTS);
         verify(clientMembershipRepository, never()).save(any());
     }
 
@@ -312,7 +323,9 @@ class ClientMembershipServiceTest {
         when(clientMembershipRepository.findById(10L)).thenReturn(Optional.of(existing(MembershipStatus.ACTIVE)));
         when(clientPaymentRepository.existsByClientMembershipId(10L)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.delete(10L, ADMIN)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> service.delete(10L, ADMIN))
+                .isInstanceOf(ConflictException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.MEMBERSHIP_HAS_PAYMENTS);
         verify(clientMembershipRepository, never()).delete(any());
     }
 

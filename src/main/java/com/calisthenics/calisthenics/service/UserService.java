@@ -3,6 +3,8 @@ package com.calisthenics.calisthenics.service;
 import com.calisthenics.calisthenics.dto.UserRequest;
 import com.calisthenics.calisthenics.dto.UserResponse;
 import com.calisthenics.calisthenics.dto.UserUpdateRequest;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ConflictException;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.User;
@@ -25,10 +27,10 @@ public class UserService {
 
     public UserResponse create(UserRequest request) {
         if (repository.findByUsername(request.getUsername()).isPresent()) {
-            throw new ConflictException("Username already exists");
+            throw new ConflictException(ErrorCodes.USERNAME_ALREADY_TAKEN, "Username already exists");
         }
         if (repository.findByEmail(request.getEmail()).isPresent()) {
-            throw new ConflictException("Email already registered");
+            throw new ConflictException(ErrorCodes.EMAIL_ALREADY_REGISTERED, "Email already registered");
         }
 
         User user = new User();
@@ -58,10 +60,10 @@ public class UserService {
         boolean isSelf = existing.getId() != null && existing.getId().equals(currentUserId);
         if (isSelf) {
             if (request.getRole() != Role.ADMIN) {
-                throw new IllegalArgumentException("An admin cannot remove their own ADMIN role");
+                throw new BusinessRuleException(ErrorCodes.ADMIN_SELF_DEMOTE, "An admin cannot remove their own ADMIN role");
             }
             if (Boolean.FALSE.equals(request.getActive())) {
-                throw new IllegalArgumentException("An admin cannot deactivate their own account");
+                throw new BusinessRuleException(ErrorCodes.ADMIN_SELF_DEACTIVATE, "An admin cannot deactivate their own account");
             }
         }
 
@@ -69,14 +71,14 @@ public class UserService {
             repository.findByUsername(request.getUsername())
                     .filter(other -> !other.getId().equals(id))
                     .ifPresent(other -> {
-                        throw new ConflictException("Username already exists");
+                        throw new ConflictException(ErrorCodes.USERNAME_ALREADY_TAKEN, "Username already exists");
                     });
         }
         if (request.getEmail() != null && !request.getEmail().isBlank()) {
             repository.findByEmail(request.getEmail())
                     .filter(other -> !other.getId().equals(id))
                     .ifPresent(other -> {
-                        throw new ConflictException("Email already registered");
+                        throw new ConflictException(ErrorCodes.EMAIL_ALREADY_REGISTERED, "Email already registered");
                     });
         }
 
@@ -101,7 +103,7 @@ public class UserService {
         User existing = findEntity(id);
 
         if (existing.getId() != null && existing.getId().equals(currentUserId)) {
-            throw new IllegalArgumentException("An admin cannot deactivate their own account");
+            throw new BusinessRuleException(ErrorCodes.ADMIN_SELF_DEACTIVATE, "An admin cannot deactivate their own account");
         }
 
         existing.setActive(false);

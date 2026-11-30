@@ -25,5 +25,6 @@ public class ClientPaymentResponse {
     private LocalDateTime createdAt;
     private Long userId;
     private Long clientMembershipId;
+    private String currency;
 
 }

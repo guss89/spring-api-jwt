@@ -2,6 +2,8 @@ package com.calisthenics.calisthenics.controller;
 
 import com.calisthenics.calisthenics.dto.CoachClientRequest;
 import com.calisthenics.calisthenics.dto.CoachClientResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.security.CurrentUser;
 import com.calisthenics.calisthenics.service.CoachClientService;
 import jakarta.validation.Valid;
@@ -33,7 +35,7 @@ public class CoachClientController {
                                             @RequestParam(required = false) Long clientId,
                                             Authentication authentication) {
         if ((coachId == null) == (clientId == null)) {
-            throw new IllegalArgumentException("Indique exactamente uno de los parámetros coachId o clientId");
+            throw new BusinessRuleException(ErrorCodes.INVALID_PARAMETER, "Indique exactamente uno de los parámetros coachId o clientId");
         }
         CurrentUser caller = CurrentUser.from(authentication);
         return coachId != null

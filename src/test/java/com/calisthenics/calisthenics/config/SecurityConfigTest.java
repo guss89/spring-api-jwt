@@ -51,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Matriz de permisos: catálogos, pagos y membresías los escribe ADMIN; asignación de rutinas
- * la escribe COACH; PUT de clientes lo puede hacer cualquier rol (el servicio exige que sea propio);
+ * la escribe COACH; PUT de clientes lo hacen ADMIN y CLIENT (el servicio exige que sea propio), COACH solo lee;
  * GET abierto a autenticados.
  */
 @WebMvcTest({BodyRegionController.class, ExerciseCategoryController.class, ExerciseController.class,
@@ -203,11 +203,13 @@ class SecurityConfigTest {
     }
 
     @Test
-    void clientes_putPermitidoAClientCoachYAdmin_postYDeleteSoloAdmin() throws Exception {
-        for (String role : new String[]{"CLIENT", "COACH", "ADMIN"}) {
+    void clientes_putPermitidoAClientYAdmin_coachRecibe403_postYDeleteSoloAdmin() throws Exception {
+        for (String role : new String[]{"CLIENT", "ADMIN"}) {
             mockMvc.perform(write(HttpMethod.PUT, CLIENTS, role).content(CLIENT_BODY))
                     .andExpect(status().isOk());
         }
+        mockMvc.perform(write(HttpMethod.PUT, CLIENTS, "COACH").content(CLIENT_BODY))
+                .andExpect(status().isForbidden());
         for (String role : new String[]{"CLIENT", "COACH"}) {
             mockMvc.perform(write(HttpMethod.POST, CLIENTS, role).content(CLIENT_BODY))
                     .andExpect(status().isForbidden());

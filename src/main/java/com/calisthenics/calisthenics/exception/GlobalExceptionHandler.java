@@ -23,7 +23,8 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 ex.getMessage(),
                 HttpStatus.NOT_FOUND.value(),
-                LocalDateTime.now()
+                LocalDateTime.now(),
+                ex.getCode()
         );
 
         return ResponseEntity
@@ -36,7 +37,8 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 ex.getMessage(),
                 HttpStatus.CONFLICT.value(),
-                LocalDateTime.now()
+                LocalDateTime.now(),
+                ex.getCode()
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
@@ -46,7 +48,8 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 "Conflicto de integridad de datos: el registro está en uso o duplicado",
                 HttpStatus.CONFLICT.value(),
-                LocalDateTime.now()
+                LocalDateTime.now(),
+                ErrorCodes.CONFLICT
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
@@ -56,7 +59,8 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 ex.getMessage(),
                 HttpStatus.FORBIDDEN.value(),
-                LocalDateTime.now()
+                LocalDateTime.now(),
+                ErrorCodes.FORBIDDEN
         );
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
@@ -66,7 +70,8 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 ex.getMessage(),
                 HttpStatus.BAD_REQUEST.value(),
-                LocalDateTime.now()
+                LocalDateTime.now(),
+                ex instanceof BusinessRuleException rule ? rule.getCode() : ErrorCodes.BUSINESS_RULE
         );
         return ResponseEntity.badRequest().body(error);
     }
@@ -84,7 +89,8 @@ public class GlobalExceptionHandler {
                 "Validation failed",
                 HttpStatus.BAD_REQUEST.value(),
                 LocalDateTime.now(),
-                errors
+                errors,
+                ErrorCodes.VALIDATION_ERROR
         );
         return ResponseEntity.badRequest().body(error);
     }

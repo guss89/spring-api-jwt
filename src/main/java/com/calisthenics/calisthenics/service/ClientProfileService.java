@@ -2,14 +2,18 @@ package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.ClientProfileRequest;
 import com.calisthenics.calisthenics.dto.ClientProfileResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ConflictException;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.ClientProfile;
 import com.calisthenics.calisthenics.model.User;
 import com.calisthenics.calisthenics.model.catalogs.Role;
 import com.calisthenics.calisthenics.repository.ClientRepository;
+import com.calisthenics.calisthenics.repository.CoachClientRepository;
 import com.calisthenics.calisthenics.repository.UserRepository;
 import com.calisthenics.calisthenics.security.CurrentUser;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,10 +22,13 @@ import java.util.List;
 public class ClientProfileService {
     private final ClientRepository repository;
     private final UserRepository userRepository;
+    private final CoachClientRepository coachClientRepository;
 
-    public ClientProfileService(ClientRepository repository, UserRepository userRepository){
+    public ClientProfileService(ClientRepository repository, UserRepository userRepository,
+                                CoachClientRepository coachClientRepository){
         this.repository = repository;
         this.userRepository = userRepository;
+        this.coachClientRepository = coachClientRepository;
     }
 
     public ClientProfileResponse save(ClientProfileRequest request){
@@ -44,12 +51,22 @@ public class ClientProfileService {
         if (caller.admin()) {
             return repository.findAll().stream().map(ClientProfileResponse::from).toList();
         }
+        if (caller.coach()) {
+            return repository.findByAssignedCoachId(caller.id()).stream().map(ClientProfileResponse::from).toList();
+        }
         return repository.findByUserId(caller.id()).stream().map(ClientProfileResponse::from).toList();
     }
 
     public ClientProfileResponse getById(Long id, CurrentUser caller){
         ClientProfile profile = findById(id);
-        caller.requireAccessTo(profile.getUser().getId());
+        Long ownerId = profile.getUser().getId();
+        if (caller.coach() && !caller.admin()) {
+            if (!coachClientRepository.existsByCoachIdAndClientId(caller.id(), ownerId)) {
+                throw new AccessDeniedException("Access denied");
+            }
+        } else {
+            caller.requireAccessTo(ownerId);
+        }
         return ClientProfileResponse.from(profile);
     }
 
@@ -63,7 +80,7 @@ public class ClientProfileService {
         caller.requireAccessTo(existing.getUser().getId());
 
         if (!existing.getUser().getId().equals(request.getUserId())) {
-            throw new IllegalArgumentException("Client profile cannot be reassigned to another user");
+            throw new BusinessRuleException(ErrorCodes.BUSINESS_RULE, "Client profile cannot be reassigned to another user");
         }
 
         existing.setBirthDate(request.getBirthDate());
@@ -82,7 +99,7 @@ public class ClientProfileService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         if (user.getRole() != Role.CLIENT) {
-            throw new IllegalArgumentException("User must have role CLIENT");
+            throw new BusinessRuleException(ErrorCodes.ROLE_NOT_CLIENT, "User must have role CLIENT");
         }
         return user;
     }

@@ -54,7 +54,7 @@ class ClientPaymentControllerTest {
 
     private ClientPaymentResponse response() {
         return new ClientPaymentResponse(10L, new BigDecimal("100.00"), "CASH", LocalDate.of(2026, 1, 10),
-                PaymentStatus.PAID, null, null, null, 1L, 5L);
+                PaymentStatus.PAID, null, null, null, 1L, 5L, "MXN");
     }
 
     @Test
@@ -162,6 +162,18 @@ class ClientPaymentControllerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("Validation failed"))
                 .andExpect(jsonPath("$.errors.userId").exists());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void escritura_admin_monedaInvalida_400ConErrorDeCampo() throws Exception {
+        String body = """
+                {"amount":100.00,"paymentMethod":"CASH","paymentDate":"2026-01-10",
+                 "status":"PAID","userId":1,"clientMembershipId":5,"currency":"EUR"}
+                """;
+        mockMvc.perform(post(URL).with(auth("1", "ADMIN")).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.currency").value("La moneda debe ser MXN o USD"));
         verifyNoInteractions(service);
     }
 

@@ -2,7 +2,9 @@ package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.CoachClientRequest;
 import com.calisthenics.calisthenics.dto.CoachClientResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
 import com.calisthenics.calisthenics.exception.ConflictException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.CoachClient;
 import com.calisthenics.calisthenics.model.User;
@@ -98,7 +100,9 @@ class CoachClientServiceTest {
         when(userRepository.findById(2L)).thenReturn(Optional.of(user(2L, Role.CLIENT)));
         when(userRepository.findById(3L)).thenReturn(Optional.of(user(3L, Role.CLIENT)));
 
-        assertThrows(IllegalArgumentException.class, () -> service.assignCoachToClient(request(), ADMIN));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> service.assignCoachToClient(request(), ADMIN));
+        assertEquals(ErrorCodes.ROLE_NOT_COACH, ex.getCode());
         verify(coachClientRepository, never()).save(any());
     }
 
@@ -107,7 +111,9 @@ class CoachClientServiceTest {
         when(userRepository.findById(2L)).thenReturn(Optional.of(user(2L, Role.COACH)));
         when(userRepository.findById(3L)).thenReturn(Optional.of(user(3L, Role.COACH)));
 
-        assertThrows(IllegalArgumentException.class, () -> service.assignCoachToClient(request(), ADMIN));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> service.assignCoachToClient(request(), ADMIN));
+        assertEquals(ErrorCodes.ROLE_NOT_CLIENT, ex.getCode());
         verify(coachClientRepository, never()).save(any());
     }
 
@@ -121,6 +127,7 @@ class CoachClientServiceTest {
                 () -> service.assignCoachToClient(request(), ADMIN));
 
         assertEquals("El cliente no tiene perfil registrado", ex.getMessage());
+        assertEquals(ErrorCodes.CLIENT_PROFILE_MISSING, ex.getCode());
         verify(coachClientRepository, never()).save(any());
     }
 

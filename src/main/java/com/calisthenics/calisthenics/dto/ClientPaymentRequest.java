@@ -2,6 +2,7 @@ package com.calisthenics.calisthenics.dto;
 
 import com.calisthenics.calisthenics.model.catalogs.PaymentStatus;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
@@ -37,5 +38,8 @@ public class ClientPaymentRequest {
 
     @NotNull
     private Long clientMembershipId;
+
+    @Pattern(regexp = "MXN|USD", message = "La moneda debe ser MXN o USD")
+    private String currency;
 
 }

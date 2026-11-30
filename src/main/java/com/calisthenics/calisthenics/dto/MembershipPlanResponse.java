@@ -16,4 +16,5 @@ public class MembershipPlanResponse {
     private BigDecimal price;
     private Integer durationDays;
     private LocalDateTime createdAt;
+    private String currency;
 }

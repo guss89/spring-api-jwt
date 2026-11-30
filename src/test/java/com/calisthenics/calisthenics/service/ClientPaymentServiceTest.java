@@ -2,9 +2,12 @@ package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.ClientPaymentRequest;
 import com.calisthenics.calisthenics.dto.ClientPaymentResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.ClientMembership;
 import com.calisthenics.calisthenics.model.ClientPayment;
+import com.calisthenics.calisthenics.model.MembershipPlan;
 import com.calisthenics.calisthenics.model.User;
 import com.calisthenics.calisthenics.model.catalogs.PaymentStatus;
 import com.calisthenics.calisthenics.repository.ClientMembershipRepository;
@@ -15,6 +18,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -47,7 +51,8 @@ class ClientPaymentServiceTest {
     @BeforeEach
     void setUp() {
         user = User.builder().id(1L).name("Ana").passwordHash("secret").build();
-        membership = ClientMembership.builder().id(5L).user(user).build();
+        membership = ClientMembership.builder().id(5L).user(user)
+                .membershipPlan(MembershipPlan.builder().id(2L).currency("MXN").build()).build();
     }
 
     private ClientPaymentRequest request(PaymentStatus status) {
@@ -88,6 +93,96 @@ class ClientPaymentServiceTest {
     }
 
     @Test
+    void save_currencyNullYPlanMXN_guardaMXN() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(clientMembershipRepository.findById(5L)).thenReturn(Optional.of(membership));
+        when(clientPaymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        ArgumentCaptor<ClientPayment> captor = ArgumentCaptor.forClass(ClientPayment.class);
+
+        ClientPaymentResponse res = service.save(request(PaymentStatus.PAID), ADMIN);
+
+        verify(clientPaymentRepository).save(captor.capture());
+        assertThat(captor.getValue().getCurrency()).isEqualTo("MXN");
+        assertThat(res.getCurrency()).isEqualTo("MXN");
+    }
+
+    @Test
+    void save_pagoUSDConPlanMXN_lanzaIllegalArgument() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(clientMembershipRepository.findById(5L)).thenReturn(Optional.of(membership));
+        ClientPaymentRequest req = request(PaymentStatus.PAID);
+        req.setCurrency("USD");
+        assertThatThrownBy(() -> service.save(req, ADMIN))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.CURRENCY_MISMATCH)
+                .hasMessage("La moneda del pago debe coincidir con la del plan de la membresía");
+        verify(clientPaymentRepository, never()).save(any());
+    }
+
+    @Test
+    void save_pagoUSDConPlanUSD_ok() {
+        membership.getMembershipPlan().setCurrency("USD");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(clientMembershipRepository.findById(5L)).thenReturn(Optional.of(membership));
+        when(clientPaymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        ClientPaymentRequest req = request(PaymentStatus.PAID);
+        req.setCurrency("USD");
+
+        assertThat(service.save(req, ADMIN).getCurrency()).isEqualTo("USD");
+    }
+
+    @Test
+    void update_reasignaMembresiaAPlanDeOtraMoneda_lanzaIllegalArgument() {
+        ClientMembership usd = ClientMembership.builder().id(6L).user(user)
+                .membershipPlan(MembershipPlan.builder().id(3L).currency("USD").build()).build();
+        ClientPaymentRequest req = request(PaymentStatus.PAID);
+        req.setClientMembershipId(6L);
+        when(clientPaymentRepository.findById(10L)).thenReturn(Optional.of(existing()));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(clientMembershipRepository.findById(6L)).thenReturn(Optional.of(usd));
+        assertThatThrownBy(() -> service.update(10L, req, ADMIN))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.CURRENCY_MISMATCH)
+                .hasMessage("La moneda del pago debe coincidir con la del plan de la membresía");
+        verify(clientPaymentRepository, never()).save(any());
+    }
+
+    @Test
+    void update_pagoMXNConPlanMXN_guardaMXN() {
+        when(clientPaymentRepository.findById(10L)).thenReturn(Optional.of(existing()));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(clientMembershipRepository.findById(5L)).thenReturn(Optional.of(membership));
+        when(clientPaymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        ArgumentCaptor<ClientPayment> captor = ArgumentCaptor.forClass(ClientPayment.class);
+        ClientPaymentRequest req = request(PaymentStatus.PAID);
+        req.setCurrency("MXN");
+
+        ClientPaymentResponse res = service.update(10L, req, ADMIN);
+
+        verify(clientPaymentRepository).save(captor.capture());
+        assertThat(captor.getValue().getCurrency()).isEqualTo("MXN");
+        assertThat(res.getCurrency()).isEqualTo("MXN");
+    }
+
+    @Test
+    void update_pagoUSDConPlanUSD_guardaUSD() {
+        membership.getMembershipPlan().setCurrency("USD");
+        when(clientPaymentRepository.findById(10L)).thenReturn(Optional.of(existing()));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(clientMembershipRepository.findById(5L)).thenReturn(Optional.of(membership));
+        when(clientPaymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        ArgumentCaptor<ClientPayment> captor = ArgumentCaptor.forClass(ClientPayment.class);
+        ClientPaymentRequest req = request(PaymentStatus.PAID);
+        req.setCurrency("USD");
+
+        ClientPaymentResponse res = service.update(10L, req, ADMIN);
+
+        verify(clientPaymentRepository).save(captor.capture());
+        assertThat(captor.getValue().getCurrency()).isEqualTo("USD");
+        assertThat(res.getCurrency()).isEqualTo("USD");
+    }
+
+    @Test
     void save_usuarioInexistente_lanza404() {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.save(request(PaymentStatus.PAID), ADMIN))
@@ -111,7 +206,8 @@ class ClientPaymentServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(clientMembershipRepository.findById(5L)).thenReturn(Optional.of(membership));
         assertThatThrownBy(() -> service.save(request(PaymentStatus.PAID), ADMIN))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(BusinessRuleException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.PAYMENT_MEMBERSHIP_MISMATCH);
         verify(clientPaymentRepository, never()).save(any());
     }
 
@@ -123,7 +219,8 @@ class ClientPaymentServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(clientMembershipRepository.findById(5L)).thenReturn(Optional.of(membership));
         assertThatThrownBy(() -> service.update(10L, request(PaymentStatus.PAID), ADMIN))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(BusinessRuleException.class)
+                .hasFieldOrPropertyWithValue("code", ErrorCodes.PAYMENT_MEMBERSHIP_MISMATCH);
         verify(clientPaymentRepository, never()).save(any());
     }
 

@@ -28,5 +28,6 @@ class JsonAccessDeniedHandlerTest {
         assertThat(json.get("status").asInt()).isEqualTo(403);
         assertThat(json.get("message").asText()).isEqualTo("Access denied");
         assertThat(json.has("timestamp")).isTrue();
+        assertThat(json.get("code").asText()).isEqualTo("FORBIDDEN");
     }
 }

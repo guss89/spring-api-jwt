@@ -3,6 +3,7 @@ package com.calisthenics.calisthenics.service;
 import com.calisthenics.calisthenics.dto.LoginRequest;
 import com.calisthenics.calisthenics.dto.LoginResponse;
 import com.calisthenics.calisthenics.dto.RegisterRequest;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ConflictException;
 import com.calisthenics.calisthenics.model.User;
 import com.calisthenics.calisthenics.model.catalogs.Role;
@@ -33,11 +34,11 @@ public class AuthService {
     public User register(RegisterRequest request){
         //same rule and order as UserService.create (duplicates -> 409)
         if(userRepository.findByUsername(request.getUsername()).isPresent()){
-            throw new ConflictException("Username already exists");
+            throw new ConflictException(ErrorCodes.USERNAME_ALREADY_TAKEN, "Username already exists");
         }
 
         if(userRepository.findByEmail(request.getEmail()).isPresent()){
-            throw new ConflictException("Email already registered");
+            throw new ConflictException(ErrorCodes.EMAIL_ALREADY_REGISTERED, "Email already registered");
         }
 
         User user = new User();

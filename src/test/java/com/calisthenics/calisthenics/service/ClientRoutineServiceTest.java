@@ -1,6 +1,8 @@
 package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.*;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.*;
 import com.calisthenics.calisthenics.model.catalogs.Role;
@@ -107,7 +109,8 @@ class ClientRoutineServiceTest {
         for (Role role : new Role[]{Role.ADMIN, Role.COACH}) {
             when(userRepository.findById(5L)).thenReturn(Optional.of(userWithRole(5L, role)));
 
-            assertThrows(IllegalArgumentException.class, () -> service.save(request(), ADMIN));
+            BusinessRuleException ex = assertThrows(BusinessRuleException.class, () -> service.save(request(), ADMIN));
+            assertEquals(ErrorCodes.ROUTINE_TARGET_NOT_CLIENT, ex.getCode());
         }
         verify(clientRoutineRepository, never()).save(any());
         verifyNoInteractions(routineRepository);
@@ -121,6 +124,7 @@ class ClientRoutineServiceTest {
         ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () -> service.save(request(), ADMIN));
 
         assertEquals("El cliente no tiene perfil registrado", ex.getMessage());
+        assertEquals(ErrorCodes.CLIENT_PROFILE_MISSING, ex.getCode());
         verify(clientRoutineRepository, never()).save(any());
         verifyNoInteractions(routineRepository);
     }
@@ -131,7 +135,9 @@ class ClientRoutineServiceTest {
         when(userRepository.findById(5L)).thenReturn(Optional.of(user()));
         when(clientRepository.existsByUserId(5L)).thenReturn(false);
 
-        assertThrows(ResourceNotFoundException.class, () -> service.update(1L, request(), ADMIN));
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> service.update(1L, request(), ADMIN));
+        assertEquals(ErrorCodes.CLIENT_PROFILE_MISSING, ex.getCode());
         verify(clientRoutineRepository, never()).save(any());
     }
 
@@ -181,7 +187,8 @@ class ClientRoutineServiceTest {
         ClientRoutineRequest req = request();
         req.setUserId(6L);
 
-        assertThrows(IllegalArgumentException.class, () -> service.update(1L, req, ADMIN));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class, () -> service.update(1L, req, ADMIN));
+        assertEquals(ErrorCodes.BUSINESS_RULE, ex.getCode());
         verify(clientRoutineRepository, never()).save(any());
     }
 
@@ -190,7 +197,9 @@ class ClientRoutineServiceTest {
         when(clientRoutineRepository.findById(1L)).thenReturn(Optional.of(existing()));
         when(userRepository.findById(5L)).thenReturn(Optional.of(userWithRole(5L, Role.COACH)));
 
-        assertThrows(IllegalArgumentException.class, () -> service.update(1L, request(), ADMIN));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> service.update(1L, request(), ADMIN));
+        assertEquals(ErrorCodes.ROUTINE_TARGET_NOT_CLIENT, ex.getCode());
         verify(clientRoutineRepository, never()).save(any());
     }
 
@@ -294,7 +303,9 @@ class ClientRoutineServiceTest {
         when(userRepository.findById(5L)).thenReturn(Optional.of(user()));
         when(clientRepository.existsByUserId(5L)).thenReturn(false);
 
-        assertThrows(ResourceNotFoundException.class, () -> service.save(request(), COACH));
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> service.save(request(), COACH));
+        assertEquals(ErrorCodes.CLIENT_PROFILE_MISSING, ex.getCode());
         verify(clientRoutineRepository, never()).save(any());
     }
 

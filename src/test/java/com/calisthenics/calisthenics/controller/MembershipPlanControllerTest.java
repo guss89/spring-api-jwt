@@ -44,7 +44,7 @@ class MembershipPlanControllerTest {
     @MockBean private UserRepository userRepository;
 
     private MembershipPlanResponse response() {
-        return new MembershipPlanResponse(1L, "Mensual", new BigDecimal("30.00"), 30, null);
+        return new MembershipPlanResponse(1L, "Mensual", new BigDecimal("30.00"), 30, null, "MXN");
     }
 
     @Test
@@ -164,6 +164,19 @@ class MembershipPlanControllerTest {
     private void putEsperaBadRequest(String body) throws Exception {
         mockMvc.perform(put(URL + "/1").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    private static final String MONEDA_INVALIDA = """
+            {"name":"Mensual","price":30.00,"durationDays":30,"currency":"EUR"}
+            """;
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void create_monedaInvalida_400ConErrorDeCampo() throws Exception {
+        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(MONEDA_INVALIDA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.currency").value("La moneda debe ser MXN o USD"));
         verifyNoInteractions(service);
     }
 

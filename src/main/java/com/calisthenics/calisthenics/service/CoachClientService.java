@@ -2,6 +2,8 @@ package com.calisthenics.calisthenics.service;
 
 import com.calisthenics.calisthenics.dto.CoachClientRequest;
 import com.calisthenics.calisthenics.dto.CoachClientResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ConflictException;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.CoachClient;
@@ -37,13 +39,13 @@ public class CoachClientService {
         User client = findUser(request.getClientId(), "Client not found");
 
         if (coach.getRole() != Role.COACH) {
-            throw new IllegalArgumentException("El usuario no tiene rol COACH");
+            throw new BusinessRuleException(ErrorCodes.ROLE_NOT_COACH, "El usuario no tiene rol COACH");
         }
         if (client.getRole() != Role.CLIENT) {
-            throw new IllegalArgumentException("El usuario no tiene rol CLIENT");
+            throw new BusinessRuleException(ErrorCodes.ROLE_NOT_CLIENT, "El usuario no tiene rol CLIENT");
         }
         if (!clientRepository.existsByUserId(client.getId())) {
-            throw new ResourceNotFoundException("El cliente no tiene perfil registrado");
+            throw new ResourceNotFoundException(ErrorCodes.CLIENT_PROFILE_MISSING, "El cliente no tiene perfil registrado");
         }
         if (coachClientRepository.existsByCoachIdAndClientId(coach.getId(), client.getId())) {
             throw new ConflictException("Esta relación coach-cliente ya existe");

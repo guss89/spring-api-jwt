@@ -2,6 +2,7 @@ package com.calisthenics.calisthenics.dto;
 
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -27,4 +28,7 @@ public class MembershipPlanRequest {
     @NotNull
     @Positive
     private Integer durationDays;
+
+    @Pattern(regexp = "MXN|USD", message = "La moneda debe ser MXN o USD")
+    private String currency;
 }

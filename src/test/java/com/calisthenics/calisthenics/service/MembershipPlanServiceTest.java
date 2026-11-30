@@ -9,6 +9,7 @@ import com.calisthenics.calisthenics.repository.ClientMembershipRepository;
 import com.calisthenics.calisthenics.repository.MembershipPlanRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -30,7 +31,7 @@ class MembershipPlanServiceTest {
     @InjectMocks private MembershipPlanService service;
 
     private MembershipPlanRequest request() {
-        return new MembershipPlanRequest("Mensual", new BigDecimal("30.00"), 30);
+        return new MembershipPlanRequest("Mensual", new BigDecimal("30.00"), 30, null);
     }
 
     private MembershipPlan existing() {
@@ -51,6 +52,63 @@ class MembershipPlanServiceTest {
         assertThat(res.getName()).isEqualTo("Mensual");
         assertThat(res.getPrice()).isEqualByComparingTo("30.00");
         assertThat(res.getDurationDays()).isEqualTo(30);
+    }
+
+    @Test
+    void save_currencyNull_guardaMXN() {
+        when(membershipPlanRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        ArgumentCaptor<MembershipPlan> captor = ArgumentCaptor.forClass(MembershipPlan.class);
+
+        MembershipPlanResponse res = service.save(request());
+
+        verify(membershipPlanRepository).save(captor.capture());
+        assertThat(captor.getValue().getCurrency()).isEqualTo("MXN");
+        assertThat(res.getCurrency()).isEqualTo("MXN");
+    }
+
+    @Test
+    void save_currencyUSD_guardaUSD() {
+        when(membershipPlanRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        ArgumentCaptor<MembershipPlan> captor = ArgumentCaptor.forClass(MembershipPlan.class);
+        MembershipPlanRequest req = request();
+        req.setCurrency("USD");
+
+        MembershipPlanResponse res = service.save(req);
+
+        verify(membershipPlanRepository).save(captor.capture());
+        assertThat(captor.getValue().getCurrency()).isEqualTo("USD");
+        assertThat(res.getCurrency()).isEqualTo("USD");
+    }
+
+    @Test
+    void update_currencyNull_usaMXN() {
+        MembershipPlan plan = existing();
+        plan.setCurrency("USD");
+        when(membershipPlanRepository.findById(1L)).thenReturn(Optional.of(plan));
+        when(membershipPlanRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ArgumentCaptor<MembershipPlan> captor = ArgumentCaptor.forClass(MembershipPlan.class);
+
+        MembershipPlanResponse res = service.update(1L, request());
+
+        verify(membershipPlanRepository).save(captor.capture());
+        assertThat(captor.getValue().getCurrency()).isEqualTo("MXN");
+        assertThat(res.getCurrency()).isEqualTo("MXN");
+    }
+
+    @Test
+    void update_currencyUSD_guardaUSD() {
+        when(membershipPlanRepository.findById(1L)).thenReturn(Optional.of(existing()));
+        when(membershipPlanRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        ArgumentCaptor<MembershipPlan> captor = ArgumentCaptor.forClass(MembershipPlan.class);
+        MembershipPlanRequest req = request();
+        req.setCurrency("USD");
+
+        MembershipPlanResponse res = service.update(1L, req);
+
+        verify(membershipPlanRepository).save(captor.capture());
+        assertThat(captor.getValue().getCurrency()).isEqualTo("USD");
+        assertThat(res.getCurrency()).isEqualTo("USD");
     }
 
     @Test

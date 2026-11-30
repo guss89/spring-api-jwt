@@ -13,6 +13,8 @@ import java.util.List;
 
 @Service
 public class MembershipPlanService {
+    private static final String DEFAULT_CURRENCY = "MXN";
+
     private final MembershipPlanRepository membershipPlanRepository;
     private final ClientMembershipRepository clientMembershipRepository;
 
@@ -29,6 +31,7 @@ public class MembershipPlanService {
         plan.setName(request.getName());
         plan.setPrice(request.getPrice());
         plan.setDurationDays(request.getDurationDays());
+        plan.setCurrency(request.getCurrency() != null ? request.getCurrency() : DEFAULT_CURRENCY);
         return toResponse(membershipPlanRepository.save(plan));
     }
 
@@ -45,6 +48,7 @@ public class MembershipPlanService {
         plan.setName(request.getName());
         plan.setPrice(request.getPrice());
         plan.setDurationDays(request.getDurationDays());
+        plan.setCurrency(request.getCurrency() != null ? request.getCurrency() : DEFAULT_CURRENCY);
         return toResponse(membershipPlanRepository.save(plan));
     }
 
@@ -67,7 +71,8 @@ public class MembershipPlanService {
                 plan.getName(),
                 plan.getPrice(),
                 plan.getDurationDays(),
-                plan.getCreatedAt()
+                plan.getCreatedAt(),
+                plan.getCurrency()
         );
     }
 }

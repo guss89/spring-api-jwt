@@ -1,5 +1,6 @@
 package com.calisthenics.calisthenics.security;
 
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,7 +28,7 @@ public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         ErrorResponse body = new ErrorResponse("Authentication required",
-                HttpServletResponse.SC_UNAUTHORIZED, LocalDateTime.now());
+                HttpServletResponse.SC_UNAUTHORIZED, LocalDateTime.now(), ErrorCodes.UNAUTHORIZED);
         objectMapper.writeValue(response.getWriter(), body);
     }
 }

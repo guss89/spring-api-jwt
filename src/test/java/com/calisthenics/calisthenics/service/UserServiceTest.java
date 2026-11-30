@@ -3,7 +3,9 @@ package com.calisthenics.calisthenics.service;
 import com.calisthenics.calisthenics.dto.UserRequest;
 import com.calisthenics.calisthenics.dto.UserResponse;
 import com.calisthenics.calisthenics.dto.UserUpdateRequest;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
 import com.calisthenics.calisthenics.exception.ConflictException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.model.User;
 import com.calisthenics.calisthenics.model.catalogs.Role;
@@ -82,7 +84,8 @@ class UserServiceTest {
     void create_usernameDuplicado_lanzaConflict() {
         when(repository.findByUsername("ana1")).thenReturn(Optional.of(user(9L, "ana1", "o@x.com", Role.CLIENT)));
 
-        assertThrows(ConflictException.class, () -> service.create(createRequest()));
+        ConflictException ex = assertThrows(ConflictException.class, () -> service.create(createRequest()));
+        assertEquals(ErrorCodes.USERNAME_ALREADY_TAKEN, ex.getCode());
         verify(repository, never()).save(any());
     }
 
@@ -91,7 +94,8 @@ class UserServiceTest {
         when(repository.findByUsername("ana1")).thenReturn(Optional.empty());
         when(repository.findByEmail("ana@x.com")).thenReturn(Optional.of(user(9L, "otro", "ana@x.com", Role.CLIENT)));
 
-        assertThrows(ConflictException.class, () -> service.create(createRequest()));
+        ConflictException ex = assertThrows(ConflictException.class, () -> service.create(createRequest()));
+        assertEquals(ErrorCodes.EMAIL_ALREADY_REGISTERED, ex.getCode());
         verify(repository, never()).save(any());
     }
 
@@ -152,7 +156,9 @@ class UserServiceTest {
         when(repository.findById(5L)).thenReturn(Optional.of(user(5L, "viejo", "viejo@x.com", Role.CLIENT)));
         when(repository.findByUsername("ana1")).thenReturn(Optional.of(user(9L, "ana1", "o@x.com", Role.CLIENT)));
 
-        assertThrows(ConflictException.class, () -> service.update(5L, updateRequest(Role.CLIENT), 1L));
+        ConflictException ex = assertThrows(ConflictException.class,
+                () -> service.update(5L, updateRequest(Role.CLIENT), 1L));
+        assertEquals(ErrorCodes.USERNAME_ALREADY_TAKEN, ex.getCode());
         verify(repository, never()).save(any());
     }
 
@@ -162,7 +168,9 @@ class UserServiceTest {
         when(repository.findByUsername("ana1")).thenReturn(Optional.empty());
         when(repository.findByEmail("ana@x.com")).thenReturn(Optional.of(user(9L, "otro", "ana@x.com", Role.CLIENT)));
 
-        assertThrows(ConflictException.class, () -> service.update(5L, updateRequest(Role.CLIENT), 1L));
+        ConflictException ex = assertThrows(ConflictException.class,
+                () -> service.update(5L, updateRequest(Role.CLIENT), 1L));
+        assertEquals(ErrorCodes.EMAIL_ALREADY_REGISTERED, ex.getCode());
         verify(repository, never()).save(any());
     }
 
@@ -181,7 +189,9 @@ class UserServiceTest {
     void update_adminQuitaseSuRol_lanza400() {
         when(repository.findById(1L)).thenReturn(Optional.of(user(1L, "adm", "adm@x.com", Role.ADMIN)));
 
-        assertThrows(IllegalArgumentException.class, () -> service.update(1L, updateRequest(Role.COACH), 1L));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> service.update(1L, updateRequest(Role.COACH), 1L));
+        assertEquals(ErrorCodes.ADMIN_SELF_DEMOTE, ex.getCode());
         verify(repository, never()).save(any());
     }
 
@@ -191,7 +201,8 @@ class UserServiceTest {
         UserUpdateRequest request = updateRequest(Role.ADMIN);
         request.setActive(false);
 
-        assertThrows(IllegalArgumentException.class, () -> service.update(1L, request, 1L));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class, () -> service.update(1L, request, 1L));
+        assertEquals(ErrorCodes.ADMIN_SELF_DEACTIVATE, ex.getCode());
         verify(repository, never()).save(any());
     }
 
@@ -274,7 +285,8 @@ class UserServiceTest {
     void deactivate_adminASiMismo_lanza400() {
         when(repository.findById(1L)).thenReturn(Optional.of(user(1L, "adm", "adm@x.com", Role.ADMIN)));
 
-        assertThrows(IllegalArgumentException.class, () -> service.deactivate(1L, 1L));
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class, () -> service.deactivate(1L, 1L));
+        assertEquals(ErrorCodes.ADMIN_SELF_DEACTIVATE, ex.getCode());
         verify(repository, never()).save(any());
     }
 }

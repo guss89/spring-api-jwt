@@ -38,6 +38,10 @@ public class ClientPayment {
     @Column(nullable = false)
     private BigDecimal amount;
 
+    @Column(nullable = false, length = 3)
+    @Builder.Default
+    private String currency = "MXN";
+
     @Column(name = "payment_method")
     private String paymentMethod;
 

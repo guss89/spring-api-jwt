@@ -3,7 +3,9 @@ package com.calisthenics.calisthenics.controller;
 import com.calisthenics.calisthenics.config.CorsConfig;
 import com.calisthenics.calisthenics.config.SecurityConfig;
 import com.calisthenics.calisthenics.dto.CoachClientResponse;
+import com.calisthenics.calisthenics.exception.BusinessRuleException;
 import com.calisthenics.calisthenics.exception.ConflictException;
+import com.calisthenics.calisthenics.exception.ErrorCodes;
 import com.calisthenics.calisthenics.exception.ForbiddenOperationException;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
 import com.calisthenics.calisthenics.repository.UserRepository;
@@ -108,22 +110,25 @@ class CoachClientControllerTest {
     @Test
     void post_clienteSinPerfil_devuelve404() throws Exception {
         when(service.assignCoachToClient(any(), any()))
-                .thenThrow(new ResourceNotFoundException("El cliente no tiene perfil registrado"));
+                .thenThrow(new ResourceNotFoundException(ErrorCodes.CLIENT_PROFILE_MISSING,
+                        "El cliente no tiene perfil registrado"));
 
         mockMvc.perform(post("/api/v1/coach-clients").header("Authorization", token(1L, "ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCodes.CLIENT_PROFILE_MISSING))
                 .andExpect(jsonPath("$.message").value("El cliente no tiene perfil registrado"));
     }
 
     @Test
     void post_rolIncorrecto_devuelve400() throws Exception {
         when(service.assignCoachToClient(any(), any()))
-                .thenThrow(new IllegalArgumentException("El usuario no tiene rol COACH"));
+                .thenThrow(new BusinessRuleException(ErrorCodes.ROLE_NOT_COACH, "El usuario no tiene rol COACH"));
 
         mockMvc.perform(post("/api/v1/coach-clients").header("Authorization", token(1L, "ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCodes.ROLE_NOT_COACH));
     }
 
     @Test
@@ -187,20 +192,23 @@ class CoachClientControllerTest {
 
         mockMvc.perform(get("/api/v1/coach-clients").param("coachId", "2")
                         .header("Authorization", token(9L, "COACH")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ErrorCodes.FORBIDDEN));
     }
 
     @Test
     void get_sinParametros_devuelve400() throws Exception {
         mockMvc.perform(get("/api/v1/coach-clients").header("Authorization", token(1L, "ADMIN")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCodes.INVALID_PARAMETER));
     }
 
     @Test
     void get_conAmbosParametros_devuelve400() throws Exception {
         mockMvc.perform(get("/api/v1/coach-clients").param("coachId", "2").param("clientId", "3")
                         .header("Authorization", token(1L, "ADMIN")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCodes.INVALID_PARAMETER));
     }
 
     @Test
