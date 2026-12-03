@@ -1,5 +1,6 @@
 package com.calisthenics.calisthenics.security;
 
+import com.calisthenics.calisthenics.repository.UserRepository;
 import com.calisthenics.calisthenics.service.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,9 +20,11 @@ import java.util.List;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter{
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService){
+    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository){
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -48,6 +51,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
         String userId = jwtService.extractUserId(token);
         String role = jwtService.extractRole(token);
 
+        if (!isActiveUser(userId)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(
                         userId,
@@ -61,5 +69,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
 
         filterChain.doFilter(request, response);
 
+    }
+
+    private boolean isActiveUser(String userId) {
+        try {
+            return userRepository.findById(Long.valueOf(userId))
+                    .map(user -> Boolean.TRUE.equals(user.getActive()))
+                    .orElse(false);
+        } catch (NumberFormatException ex) {
+            return false;
+        }
     }
 }

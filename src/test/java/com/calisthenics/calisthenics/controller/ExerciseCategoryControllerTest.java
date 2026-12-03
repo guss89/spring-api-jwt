@@ -11,6 +11,8 @@ import com.calisthenics.calisthenics.repository.UserRepository;
 import com.calisthenics.calisthenics.security.CustomUserDetailsService;
 import com.calisthenics.calisthenics.service.ExerciseCategoryService;
 import com.calisthenics.calisthenics.service.JwtService;
+import com.calisthenics.calisthenics.security.ActiveUsers;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -43,6 +45,11 @@ class ExerciseCategoryControllerTest {
     @MockBean private ExerciseCategoryService service;
     @MockBean private CustomUserDetailsService customUserDetailsService;
     @MockBean private UserRepository userRepository;
+
+    @BeforeEach
+    void stubActiveUsers() {
+        ActiveUsers.stub(userRepository);
+    }
 
     private String auth() {
         return "Bearer " + jwtService.generateToken(1L, "ADMIN");

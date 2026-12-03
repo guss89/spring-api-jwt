@@ -24,8 +24,6 @@ public class ExerciseCategory {
 
     @OneToMany(
             mappedBy = "exerciseCategory",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true,
             fetch = FetchType.LAZY
     )
     private List<Exercise> exercises = new ArrayList<>();

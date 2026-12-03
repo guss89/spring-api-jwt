@@ -28,8 +28,6 @@ public class Routine {
 
     @OneToMany(
             mappedBy = "routine",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true,
             fetch = FetchType.LAZY
     )
     private List<ClientRoutine> clientRoutines = new ArrayList<>();

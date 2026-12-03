@@ -244,11 +244,32 @@ class ClientRoutineServiceTest {
     }
 
     @Test
-    void getById_coachYAdmin_veCualquiera() {
+    void getById_coachConRelacionYAdmin_ven() {
         when(clientRoutineRepository.findById(1L)).thenReturn(Optional.of(existing()));
+        when(coachClientRepository.existsByCoachIdAndClientId(8L, 5L)).thenReturn(true);
 
         assertEquals(1L, service.getById(1L, new CurrentUser(8L, false, true)).getId());
         assertEquals(1L, service.getById(1L, new CurrentUser(1L, true, false)).getId());
+    }
+
+    @Test
+    void getById_coachSinRelacion_lanzaAccessDenied() {
+        when(clientRoutineRepository.findById(1L)).thenReturn(Optional.of(existing()));
+        when(coachClientRepository.existsByCoachIdAndClientId(8L, 5L)).thenReturn(false);
+
+        assertThrows(AccessDeniedException.class, () -> service.getById(1L, COACH));
+    }
+
+    @Test
+    void getAll_coach_soloLasDeSusClientesAsignados() {
+        when(clientRoutineRepository.findByAssignedCoachId(8L)).thenReturn(List.of(existing()));
+
+        List<ClientRoutineResponse> result = service.getAll(COACH);
+
+        assertEquals(1, result.size());
+        assertEquals(5L, result.get(0).getUserId());
+        verify(clientRoutineRepository, never()).findAll();
+        verify(clientRoutineRepository, never()).findByUserId(any());
     }
 
     @Test

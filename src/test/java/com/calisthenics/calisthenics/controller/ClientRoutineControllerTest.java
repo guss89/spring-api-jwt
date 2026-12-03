@@ -12,6 +12,8 @@ import org.mockito.ArgumentCaptor;
 import com.calisthenics.calisthenics.service.ClientRoutineService;
 import com.calisthenics.calisthenics.service.JwtService;
 import com.calisthenics.calisthenics.exception.ResourceNotFoundException;
+import com.calisthenics.calisthenics.security.ActiveUsers;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +52,11 @@ class ClientRoutineControllerTest {
     @MockBean private ClientRoutineService service;
     @MockBean private CustomUserDetailsService customUserDetailsService;
     @MockBean private UserRepository userRepository;
+
+    @BeforeEach
+    void stubActiveUsers() {
+        ActiveUsers.stub(userRepository);
+    }
 
     private String auth() {
         return "Bearer " + jwtService.generateToken(1L, "ADMIN");
@@ -216,6 +223,15 @@ class ClientRoutineControllerTest {
         mockMvc.perform(get(URL + "/1").header("Authorization", coach())).andExpect(status().isOk());
 
         verify(service).getById(1L, new CurrentUser(8L, false, true));
+    }
+
+    @Test
+    void getById_coachSinRelacion_devuelve403() throws Exception {
+        when(service.getById(eq(1L), any())).thenThrow(new AccessDeniedException("Access denied"));
+
+        mockMvc.perform(get(URL + "/1").header("Authorization", coach()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
     }
 
     @Test

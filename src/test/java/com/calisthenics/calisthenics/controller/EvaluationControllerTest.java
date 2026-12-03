@@ -9,6 +9,8 @@ import com.calisthenics.calisthenics.security.CurrentUser;
 import com.calisthenics.calisthenics.security.CustomUserDetailsService;
 import com.calisthenics.calisthenics.service.EvaluationService;
 import com.calisthenics.calisthenics.service.JwtService;
+import com.calisthenics.calisthenics.security.ActiveUsers;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +53,11 @@ class EvaluationControllerTest {
     @MockBean private EvaluationService service;
     @MockBean private CustomUserDetailsService customUserDetailsService;
     @MockBean private UserRepository userRepository;
+
+    @BeforeEach
+    void stubActiveUsers() {
+        ActiveUsers.stub(userRepository);
+    }
 
     private String token(Long id, String role) {
         return "Bearer " + jwtService.generateToken(id, role);

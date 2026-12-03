@@ -85,6 +85,32 @@ class RoutineServiceTest {
     }
 
     @Test
+    void delete_rutinaConAsignaciones_soloBorraLaRutinaYNoLasAsignaciones() {
+        Routine existing = new Routine();
+        existing.setId(1L);
+        ClientRoutine assignment = new ClientRoutine();
+        assignment.setId(10L);
+        existing.addClientRoutine(assignment);
+        when(routineRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        service.delete(1L);
+
+        verify(routineRepository).delete(existing);
+        assertEquals(List.of(assignment), existing.getClientRoutines());
+        assertSame(existing, assignment.getRoutine());
+        verifyNoMoreInteractions(routineRepository);
+        verifyNoInteractions(typeRoutineRepository);
+    }
+
+    @Test
+    void delete_inexistente_lanzaResourceNotFound() {
+        when(routineRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.delete(99L));
+        verify(routineRepository, never()).delete(any());
+    }
+
+    @Test
     void update_inexistente_lanzaResourceNotFound() {
         when(routineRepository.findById(99L)).thenReturn(Optional.empty());
 

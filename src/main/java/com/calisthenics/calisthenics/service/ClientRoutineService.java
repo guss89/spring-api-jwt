@@ -61,15 +61,22 @@ public class ClientRoutineService {
     }
 
     public List<ClientRoutineResponse> getAll(CurrentUser caller) {
-        List<ClientRoutine> routines = caller.admin()
-                ? clientRoutineRepository.findAll()
-                : clientRoutineRepository.findByUserId(caller.id());
+        List<ClientRoutine> routines;
+        if (caller.admin()) {
+            routines = clientRoutineRepository.findAll();
+        } else if (caller.coach()) {
+            routines = clientRoutineRepository.findByAssignedCoachId(caller.id());
+        } else {
+            routines = clientRoutineRepository.findByUserId(caller.id());
+        }
         return routines.stream().map(ClientRoutineResponse::from).toList();
     }
 
     public ClientRoutineResponse getById(Long id, CurrentUser caller) {
         ClientRoutine clientRoutine = findById(id);
-        if (!caller.coach()) {
+        if (caller.coach() && !caller.admin()) {
+            requireAssignedClient(caller, clientRoutine.getUser().getId());
+        } else {
             caller.requireAccessTo(clientRoutine.getUser().getId());
         }
         return ClientRoutineResponse.from(clientRoutine);

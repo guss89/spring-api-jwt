@@ -12,6 +12,7 @@ import com.calisthenics.calisthenics.controller.MembershipPlanController;
 import com.calisthenics.calisthenics.controller.RoutineController;
 import com.calisthenics.calisthenics.controller.RoutineExerciseController;
 import com.calisthenics.calisthenics.controller.TypeRoutineController;
+import com.calisthenics.calisthenics.model.User;
 import com.calisthenics.calisthenics.repository.UserRepository;
 import com.calisthenics.calisthenics.security.CustomUserDetailsService;
 import com.calisthenics.calisthenics.service.BodyRegionService;
@@ -27,6 +28,8 @@ import com.calisthenics.calisthenics.service.MembershipPlanService;
 import com.calisthenics.calisthenics.service.RoutineExerciseService;
 import com.calisthenics.calisthenics.service.RoutineService;
 import com.calisthenics.calisthenics.service.TypeRoutineService;
+import com.calisthenics.calisthenics.security.ActiveUsers;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -38,6 +41,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,6 +86,11 @@ class SecurityConfigTest {
     @MockBean private CustomUserDetailsService customUserDetailsService;
     @MockBean private UserRepository userRepository;
 
+    @BeforeEach
+    void stubActiveUsers() {
+        ActiveUsers.stub(userRepository);
+    }
+
     private static final String[] CATALOGS = {
             "/api/v1/body-regions", "/api/v1/exercise-category", "/api/v1/type-routine", "/api/v1/exercises",
             "/api/v1/routines", "/api/v1/routine-exercise", "/api/v1/membership-plans"
@@ -101,6 +111,35 @@ class SecurityConfigTest {
     }
 
     private static final HttpMethod[] WRITES = {HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE};
+
+    @Test
+    void tokenValido_usuarioDesactivado_401() throws Exception {
+        User inactive = new User();
+        inactive.setId(1L);
+        inactive.setActive(false);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(inactive));
+
+        mockMvc.perform(get("/api/v1/body-regions").header("Authorization", token("ADMIN")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenValido_usuarioConActiveNull_401() throws Exception {
+        User noFlag = new User();
+        noFlag.setId(1L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(noFlag));
+
+        mockMvc.perform(get("/api/v1/body-regions").header("Authorization", token("ADMIN")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenValido_usuarioInexistente_401() throws Exception {
+        when(userRepository.findById(1L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/v1/body-regions").header("Authorization", token("ADMIN")))
+                .andExpect(status().isUnauthorized());
+    }
 
     @Test
     void catalogos_escrituraConClientOCoach_403() throws Exception {

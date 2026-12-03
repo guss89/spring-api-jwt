@@ -24,8 +24,6 @@ public class TypeRoutine {
 
     @OneToMany(
             mappedBy = "typeRoutine",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true,
             fetch = FetchType.LAZY
     )
     private List<Routine> routines = new ArrayList<>();
