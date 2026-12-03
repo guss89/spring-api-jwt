@@ -80,7 +80,9 @@ class AuthServiceTest {
 
     @Test
     void register_devuelveUsuarioGuardadoConHashYNoLaPasswordEnClaro() throws Exception {
-        RegisterRequest request = new ObjectMapper().readValue(
+        RegisterRequest request = new ObjectMapper()
+                .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .readValue(
                 "{\"name\":\"Ana\",\"lastName\":\"Perez\",\"username\":\"anap\",\"email\":\"a@b.com\","
                         + "\"phone\":\"555\",\"password\":\"12345678\",\"role\":\"CLIENT\"}",
                 RegisterRequest.class);
@@ -132,7 +134,9 @@ class AuthServiceTest {
 
     @Test
     void register_ignoraElRolEnviadoYForzaClient() throws Exception {
-        RegisterRequest request = new ObjectMapper().readValue(
+        RegisterRequest request = new ObjectMapper()
+                .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .readValue(
                 "{\"name\":\"Ana\",\"lastName\":\"Perez\",\"username\":\"anap\",\"email\":\"a@b.com\","
                         + "\"phone\":\"555\",\"password\":\"12345678\",\"role\":\"ADMIN\"}",
                 RegisterRequest.class);
@@ -142,5 +146,16 @@ class AuthServiceTest {
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertThat(authService.register(request).getRole()).isEqualTo(Role.CLIENT);
+    }
+
+    @Test
+    void login_rolNulo_lanzaBadCredentialsSinNpe() throws Exception {
+        User user = User.builder().id(9L).email("a@b.com").build();
+        when(userRepository.findByEmail("a@b.com")).thenReturn(Optional.of(user));
+        LoginRequest request = new ObjectMapper()
+                .readValue("{\"email\":\"a@b.com\",\"password\":\"12345678\"}", LoginRequest.class);
+
+        assertThatThrownBy(() -> authService.login(request)).isInstanceOf(BadCredentialsException.class);
+        verify(jwtService, never()).generateToken(anyLong(), anyString());
     }
 }

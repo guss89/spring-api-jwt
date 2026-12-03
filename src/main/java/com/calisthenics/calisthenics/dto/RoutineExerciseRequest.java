@@ -1,21 +1,28 @@
 package com.calisthenics.calisthenics.dto;
 
+import jakarta.validation.constraints.NotNull;
+
 public class RoutineExerciseRequest {
 
-    public int reps;
+    @NotNull
+    public Integer reps;
     public int restSeconds;
-    public int sets;
+    @NotNull
+    public Integer sets;
+    @NotNull
     public Long bodyRegionId;
+    @NotNull
     public Long exerciseId;
+    @NotNull
     public Long routineId;
 
     public  RoutineExerciseRequest(){}
 
-    public int getReps() { return reps; }
+    public Integer getReps() { return reps; }
 
     public int getRestSeconds() { return restSeconds; }
 
-    public int getSets() { return sets; }
+    public Integer getSets() { return sets; }
 
     public Long getRoutineId() { return routineId; }
 
@@ -23,11 +30,11 @@ public class RoutineExerciseRequest {
 
     public Long getExerciseId() { return exerciseId;}
 
-    public void setReps(int reps) { this.reps = reps;}
+    public void setReps(Integer reps) { this.reps = reps;}
 
     public void setRestSeconds(int restSeconds) { this.restSeconds = restSeconds; }
 
-    public void setSets(int sets) { this.sets = sets; }
+    public void setSets(Integer sets) { this.sets = sets; }
 
     public void setBodyRegionId(Long bodyRegionId) { this.bodyRegionId = bodyRegionId; }
 

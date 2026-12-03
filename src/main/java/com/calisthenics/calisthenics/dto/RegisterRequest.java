@@ -1,5 +1,4 @@
 package com.calisthenics.calisthenics.dto;
-import com.calisthenics.calisthenics.model.catalogs.Role;
 import jakarta.validation.constraints.*;
 
 public class RegisterRequest {
@@ -30,8 +29,6 @@ public class RegisterRequest {
     @Pattern(regexp = "(?s).*\\S.*", message = "La contraseña no puede ser solo espacios")
     private String password;
 
-    private Role role;
-
     public String getName(){
         return name;
     }
@@ -54,9 +51,5 @@ public class RegisterRequest {
 
     public String getPassword(){
         return password;
-    }
-
-    public Role getRole(){
-        return role;
     }
 }

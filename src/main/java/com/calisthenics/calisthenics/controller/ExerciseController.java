@@ -1,5 +1,6 @@
 package com.calisthenics.calisthenics.controller;
 
+import jakarta.validation.Valid;
 import com.calisthenics.calisthenics.dto.ExerciseRequest;
 import com.calisthenics.calisthenics.dto.ExerciseResponse;
 import com.calisthenics.calisthenics.service.ExerciseService;
@@ -15,13 +16,13 @@ public class ExerciseController {
     public ExerciseController (ExerciseService service){ this.service = service; }
 
     @PostMapping
-    public ExerciseResponse create(@RequestBody ExerciseRequest exerciseRequest) {return this.service.save(exerciseRequest);}
+    public ExerciseResponse create(@Valid @RequestBody ExerciseRequest exerciseRequest) {return this.service.save(exerciseRequest);}
 
     @GetMapping
     public List<ExerciseResponse> getAll() {return this.service.getAll(); }
 
     @PutMapping({"/{id}"})
-    public ExerciseResponse update(@PathVariable Long id, @RequestBody ExerciseRequest exerciseRequest){
+    public ExerciseResponse update(@PathVariable Long id, @Valid @RequestBody ExerciseRequest exerciseRequest){
         return service.update(id, exerciseRequest);
     }
 

@@ -2,6 +2,7 @@ package com.calisthenics.calisthenics.security;
 
 import com.calisthenics.calisthenics.model.User;
 import com.calisthenics.calisthenics.repository.UserRepository;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -21,6 +22,10 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(()->new UsernameNotFoundException("User not found"));
+
+        if (user.getRole() == null) {
+            throw new BadCredentialsException("Bad credentials");
+        }
 
         return org.springframework.security.core.userdetails.User
                 .builder()

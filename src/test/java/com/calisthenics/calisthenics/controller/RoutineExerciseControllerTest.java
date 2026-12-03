@@ -24,6 +24,8 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -190,6 +192,49 @@ class RoutineExerciseControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content(REORDER_BODY))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
+    }
+
+    private static final String BODY_SIN_SETS = """
+            {"reps":10,"restSeconds":60,"bodyRegionId":1,"exerciseId":2,"routineId":3}
+            """;
+    private static final String BODY_SIN_ROUTINE_ID = """
+            {"reps":10,"restSeconds":60,"sets":3,"bodyRegionId":1,"exerciseId":2}
+            """;
+
+    @Test
+    void post_sinSets_devuelve400YNoLlamaAlServicio() throws Exception {
+        mockMvc.perform(post(URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_SIN_SETS))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).save(any());
+    }
+
+    @Test
+    void post_sinRoutineId_devuelve400YNoLlamaAlServicio() throws Exception {
+        mockMvc.perform(post(URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_SIN_ROUTINE_ID))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).save(any());
+    }
+
+    @Test
+    void put_sinSets_devuelve400YNoLlamaAlServicio() throws Exception {
+        mockMvc.perform(put(URL + "/1").header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_SIN_SETS))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).update(any(), any());
+    }
+
+    @Test
+    void put_sinRoutineId_devuelve400YNoLlamaAlServicio() throws Exception {
+        mockMvc.perform(put(URL + "/1").header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_SIN_ROUTINE_ID))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).update(any(), any());
     }
 
     @Test

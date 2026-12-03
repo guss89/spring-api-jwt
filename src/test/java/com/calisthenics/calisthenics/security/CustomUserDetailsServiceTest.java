@@ -53,4 +53,14 @@ class CustomUserDetailsServiceTest {
 
         assertFalse(details.isEnabled());
     }
+
+    @Test
+    void rolNulo_lanzaBadCredentials() {
+        User sinRol = User.builder().id(1L).email("a@b.com").passwordHash("hash").active(true).build();
+        when(userRepository.findByEmail("a@b.com")).thenReturn(Optional.of(sinRol));
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.security.authentication.BadCredentialsException.class,
+                () -> service.loadUserByUsername("a@b.com"));
+    }
 }

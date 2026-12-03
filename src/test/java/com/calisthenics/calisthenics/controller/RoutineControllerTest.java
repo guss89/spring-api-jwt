@@ -24,6 +24,8 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -87,6 +89,49 @@ class RoutineControllerTest {
                 .andExpect(jsonPath("$.id").value(1));
     }
 
+
+    private static final String BODY_SIN_TIPO = """
+            {"name":"Rutina"}
+            """;
+    private static final String BODY_NOMBRE_VACIO = """
+            {"typeRoutineId":3,"name":""}
+            """;
+
+    @Test
+    void post_sinTypeRoutineId_devuelve400YNoLlamaAlServicio() throws Exception {
+        mockMvc.perform(post(URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_SIN_TIPO))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).save(any());
+    }
+
+    @Test
+    void post_conNombreVacio_devuelve400YNoLlamaAlServicio() throws Exception {
+        mockMvc.perform(post(URL).header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_NOMBRE_VACIO))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).save(any());
+    }
+
+    @Test
+    void put_sinTypeRoutineId_devuelve400YNoLlamaAlServicio() throws Exception {
+        mockMvc.perform(put(URL + "/1").header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_SIN_TIPO))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).update(any(), any());
+    }
+
+    @Test
+    void put_conNombreVacio_devuelve400YNoLlamaAlServicio() throws Exception {
+        mockMvc.perform(put(URL + "/1").header("Authorization", auth())
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_NOMBRE_VACIO))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).update(any(), any());
+    }
 
     @Test
     void put_inexistente_devuelve404() throws Exception {

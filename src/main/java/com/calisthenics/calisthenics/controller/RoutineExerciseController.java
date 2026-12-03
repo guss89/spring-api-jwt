@@ -17,13 +17,13 @@ public class RoutineExerciseController {
     public RoutineExerciseController(RoutineExerciseService service){ this.service = service; }
 
     @PostMapping
-    public RoutineExerciseResponse create(@RequestBody RoutineExerciseRequest routineExerciseRequest) { return this.service.save(routineExerciseRequest);}
+    public RoutineExerciseResponse create(@Valid @RequestBody RoutineExerciseRequest routineExerciseRequest) { return this.service.save(routineExerciseRequest);}
 
     @GetMapping
     public List<RoutineExerciseResponse> getAll(){ return this.service.getAll(); }
 
     @PutMapping("/{id}")
-    public RoutineExerciseResponse update(@PathVariable Long id, @RequestBody RoutineExerciseRequest routineExerciseRequest){
+    public RoutineExerciseResponse update(@PathVariable Long id, @Valid @RequestBody RoutineExerciseRequest routineExerciseRequest){
         return service.update(id, routineExerciseRequest);
     }
 
